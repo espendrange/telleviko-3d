@@ -1,0 +1,164 @@
+// Telleviko H1-401: the empty flat on its real hillside. Overview (orbit), Plan (from above, oriented like the sales
+// drawing) and Walk (first person). Built by engine/flat.js from plans/h1-401.geo.json (tools/trace.mjs), surroundings
+// by engine/site.js from site/site.json (tools/site/build.cjs).
+import * as THREE from '../engine/three.js';
+import { createStage } from '../engine/stage.js';
+import { buildSite } from '../engine/site.js';
+import { buildFlat, slab } from '../engine/flat.js';
+import { surfMat, mat } from '../engine/materials.js';
+import { esc } from '../engine/util.js';
+import { SITE, VIEWS, SPAWN, CORE, BALCONY, PAINTS, ROOM_PAINT } from '../plans/h1-401.js';
+import { CAT, ctx } from '../catalog/telleviko.js';
+import { FURNITURE } from '../plans/h1-401-furniture.js';
+
+const $ = id => document.getElementById(id);
+const geo = await (await fetch('plans/h1-401.geo.json')).json(), H = geo.H;
+const CEN = { x: 10, z: 13 };
+const canvas = $('c'), stage = createStage(canvas, { site: SITE, center: CEN }), { scene } = stage;
+const land = buildSite(scene, stage, 'site/site.json', { coarse: matchMedia('(pointer:coarse)').matches });
+const B = buildFlat(scene, geo, { balcony: BALCONY });
+
+/* furniture: each piece from the catalogue, turned and placed; the solid ones are walls for the walker */
+ctx.H = H;
+const furn = new THREE.Group(), hanging = [], WALL_SEGS = B.SEG.length; scene.add(furn);
+for (const it of FURNITURE) { const c = CAT[it.type]; if (!c) { console.warn('no catalogue type', it.type); continue; }
+  const w = it.w ?? c.w, d = it.d ?? c.d, g = new THREE.Group(), inner = new THREE.Group(); c.build(inner, w, d, { color: c.col, ...it }, c.h); g.add(inner);
+  g.position.set(it.x, it.y || 0, it.z); g.rotation.y = -it.rot * Math.PI / 180; furn.add(g); if (c.h > 2) hanging.push(g);
+  if (c.pass || c.flat || c.h < .3) continue;
+  const a = -it.rot * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), q = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([lx, lz]) => [it.x + lx * ca + lz * sa, it.z - lx * sa + lz * ca]);
+  for (let i = 0; i < 4; i++) B.SEG.push([...q[i], ...q[(i + 1) % 4]]); }
+const FURN_SEGS = B.SEG.splice(WALL_SEGS), furnSegs = on => { B.SEG.length = WALL_SEGS; if (on) B.SEG.push(...FURN_SEGS); };
+let furnished = true; furnSegs(true);
+
+/* the chosen wall colours, against the builder's white */
+let painted = true;
+function applyPaint() { for (const id in B.paint) { const p = painted && PAINTS[ROOM_PAINT[id]]; B.paint[id].color.set(p ? p.hex : '#f2f0eb'); } stage.invalidate(true); }
+applyPaint();
+$('wPaint').onclick = () => { painted = !painted; applyPaint(); $('wPaint').classList.toggle('on', painted); $('wPaint').textContent = painted ? 'Chosen colours' : 'White walls'; };
+$('wFurn').onclick = () => { furnished = !furnished; furn.visible = furnished; furnSegs(furnished); $('wFurn').classList.toggle('on', furnished); $('wFurn').textContent = furnished ? 'Furnished' : 'Empty'; stage.invalidate(true); };
+
+/* the rest of H1 round the flat: the stair core, the floors below (the building steps down to the south) */
+const below = new THREE.Group(), core = new THREE.Group(); scene.add(below, core);
+land.ready.then(() => {
+  const h1 = land.site.h1, clad = B.facade, top = mat('#55595c', { roughness: .9 }), deck = surfMat('concrete', '#9e9a92');
+  const add = (g, m) => { const me = new THREE.Mesh(g, m); me.castShadow = me.receiveShadow = true; below.add(me); return me; };
+  add(slab(h1.outline, [], h1.ground - .5, -3.0), [deck, clad]);          // floors 1-2, and floor 3's roof terraces on top
+  add(slab(geo.foot, [], -3.0, -.06), [top, clad]);                       // floor 3 under the flat and its terrace
+  add(slab(CORE, [], -3.0, -.06), [top, clad]); const c = add(slab(CORE, [], 0, H + .7), [top, clad]); below.remove(c); core.add(c);   // stair and lift core
+  stage.invalidate(true);
+}, e => console.warn('site', e));
+
+/* cameras */
+const persp = new THREE.PerspectiveCamera(42, 1, .3, 6000), ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 400), eye = new THREE.PerspectiveCamera(72, 1, .05, 6000);
+eye.rotation.order = 'YXZ';
+const cP = new THREE.OrbitControls(persp, canvas), cO = new THREE.OrbitControls(ortho, canvas);
+cP.target.set(CEN.x, 0, CEN.z); { const k = Math.min(2.4, Math.max(1, 1.3 * innerHeight / innerWidth)); persp.position.set(CEN.x + 16 * k, 22 * k, CEN.z - 26 * k); }   // a phone held upright stands further back to fit the flat's width cP.enableDamping = true; cP.maxPolarAngle = Math.PI * .49; cP.minDistance = 4; cP.maxDistance = 900;
+cO.enableRotate = false; cO.target.set(CEN.x, 0, CEN.z); ortho.position.set(CEN.x, 60, CEN.z + .001); ortho.up.set(0, 0, -1); cO.screenSpacePanning = true; cO.enableDamping = true;
+let mode = 'overview', cam = persp, wallLow = true;
+function resize() { const w = innerWidth, h = innerHeight; persp.aspect = eye.aspect = w / h; eye.fov = w < h ? 90 : 72;   // upright, a wider angle so a room is more than a slice
+  persp.updateProjectionMatrix(); eye.updateProjectionMatrix();
+  const s = 15; ortho.left = -s * w / h; ortho.right = s * w / h; ortho.top = s; ortho.bottom = -s; ortho.updateProjectionMatrix(); stage.resize(); }
+addEventListener('resize', resize); resize();
+
+/* sun and season */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function setTime() { const m = +$('month').value, h = +$('hour').value; $('monthO').textContent = MONTHS[m]; $('hourO').textContent = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+  stage.setTime(m, h); land.setSeason(m); }
+$('month').oninput = $('hour').oninput = setTime;
+
+/* walls cut low in the overview, so the rooms read from above */
+function applyWalls() { const cut = wallLow && mode !== 'walk'; B.walls.scale.y = core.scale.y = cut ? .42 : 1; B.ceiling.visible = mode === 'walk' || (!wallLow && mode === 'overview'); for (const g of hanging) g.visible = !cut;
+  below.visible = true; stage.invalidate(true); }
+$('wCut').onclick = () => { wallLow = true; $('wCut').classList.add('on'); $('wFull').classList.remove('on'); applyWalls(); };
+$('wFull').onclick = () => { wallLow = false; $('wFull').classList.add('on'); $('wCut').classList.remove('on'); applyWalls(); };
+$('wInfo').onclick = () => { const n = $('note'); n.style.display = n.style.display === 'block' ? 'none' : 'block'; };
+
+/* room labels */
+const labels = B.rooms.filter(r => r.id !== 'shed').map(r => { const el = document.createElement('div'); el.className = 'label'; el.innerHTML = `<b>${esc(r.en)}</b><span>${r.listed.toFixed(1)} m²</span>`; $('labels').appendChild(el); return { r, el }; });
+const _v = new THREE.Vector3();
+function placeLabels() { const show = mode !== 'walk'; for (const { r, el } of labels) { if (!show) { el.style.display = 'none'; continue; }
+    _v.set(r.centre[0], mode === 'plan' ? 0 : .3, r.centre[1]).project(cam); const vis = _v.z < 1 && Math.abs(_v.x) < 1.1 && Math.abs(_v.y) < 1.1;
+    const near = mode === 'plan' || cam.position.distanceTo(cP.target) < 70;
+    el.style.display = vis && near ? 'block' : 'none'; el.style.left = (_v.x + 1) / 2 * innerWidth + 'px'; el.style.top = (1 - _v.y) / 2 * innerHeight + 'px'; } }
+
+/* walking */
+const player = { x: SPAWN.x, z: SPAWN.z, yaw: SPAWN.yaw, pitch: SPAWN.pitch, r: .25, h: 1.62, safe: [SPAWN.x, SPAWN.z], room: null, bob: 0 };
+const keys = {};
+function pushSeg(p, ax, az, bx, bz, r) { const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1e-9; let t = ((p.x - ax) * dx + (p.z - az) * dz) / L; t = t < 0 ? 0 : t > 1 ? 1 : t;
+  const qx = ax + t * dx, qz = az + t * dz, ex = p.x - qx, ez = p.z - qz, d = Math.hypot(ex, ez); if (d < r && d > 1e-6) { p.x += ex / d * (r - d); p.z += ez / d * (r - d); } }
+function resolve(p, r) { for (let i = 0; i < 3; i++) for (const s of B.SEG) { if (Math.abs(s[0] - p.x) > 4 && Math.abs(s[2] - p.x) > 4) continue; pushSeg(p, s[0], s[1], s[2], s[3], r); }
+  if (!inside(p.x, p.z)) { p.x = player.safe[0]; p.z = player.safe[1]; } else player.safe = [p.x, p.z]; }
+// a doorway lies in the wall's thickness, in no room: standing in a door or an open sliding door is allowed too
+const WAYS = geo.openings.filter(o => o.sill < .05);
+function inDoorway(x, z) { for (const o of WAYS) { const [ax, az] = o.a, [bx, bz] = o.b, dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
+    const t = ((x - ax) * dx + (z - az) * dz) / (L * L), d = Math.abs((x - ax) * dz - (z - az) * dx) / L; if (t > 0 && t < 1 && d < o.t / 2 + .35) return true; } return false; }
+const inside = (x, z) => !!B.roomAt(x, z) || inDoorway(x, z);
+const touch = { move: null, look: null, mx: 0, mz: 0 };
+function stepPlayer(dt) {
+  let mx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + touch.mx, mz = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) + touch.mz;
+  const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
+  const sp = keys.shift || touch.fast ? 2.8 : 1.4, sy = Math.sin(player.yaw), cy = Math.cos(player.yaw), dx = (-sy * mz + cy * mx) * sp * dt, dz = (-cy * mz - sy * mx) * sp * dt, n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .05));
+  for (let i = 0; i < n; i++) { player.x += dx / n; player.z += dz / n; resolve(player, player.r); }
+  if (ml > .05) player.bob += dt * sp * 5.5;
+  // in a doorway you are still in the room you came from: its light holds until you are through
+  const r = B.roomAt(player.x, player.z) || (inDoorway(player.x, player.z) ? player.room : null); if (r !== player.room) { player.room = r; roomLight(); if (r) { const t = $('roomTag'); const pc = painted && PAINTS[ROOM_PAINT[r.id]]; t.textContent = `${r.en} · ${r.listed.toFixed(1)} m²${pc ? ' · ' + pc.name : ''}`; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 2200); } }
+  eye.position.set(player.x, (r && r.kind === 'out' ? -.03 : 0) + player.h + Math.sin(player.bob) * .015, player.z); eye.rotation.set(player.pitch, player.yaw, 0);
+}
+function roomLight() { const r = player.room; stage.setDaylight(mode === 'walk' && r ? B.daylight[r.id] ?? 1 : 1, !!r && r.kind === 'out'); }
+addEventListener('keydown', e => { const k = e.key.toLowerCase(); keys[k] = true; if (e.target.tagName === 'INPUT') return;
+  if (!e.ctrlKey && !e.metaKey) { if (k === '1') setMode('overview'); if (k === '2') setMode('plan'); if (k === '3') setMode('walk'); } });
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+const coarse = matchMedia('(pointer:coarse)').matches;
+canvas.addEventListener('click', () => { if (mode === 'walk' && !coarse && document.pointerLockElement !== canvas) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} } });
+addEventListener('mousemove', e => { if (mode !== 'walk' || document.pointerLockElement !== canvas) return; player.yaw -= e.movementX * .0022; player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch - e.movementY * .0022)); });
+// touch and mouse without pointer lock: drag on the left half to walk, on the right half to look
+canvas.addEventListener('pointerdown', e => { if (mode !== 'walk' || document.pointerLockElement === canvas) return; const s = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  if (coarse && e.clientX < innerWidth / 2 && !touch.move) { touch.move = s; showStick(s.x, s.y, 0, 0); } else if (!touch.look) touch.look = s; canvas.setPointerCapture(e.pointerId); });
+// the stick is drawn where the thumb landed; pushing the knob to the ring is a walk, past it a little faster
+const STICK = 60;
+function showStick(x, y, dx, dy) { const st = $('stick'); st.style.display = 'block'; st.style.left = x + 'px'; st.style.top = y + 'px'; st.firstChild.style.transform = `translate(${dx}px, ${dy}px)`; }
+canvas.addEventListener('pointermove', e => { if (mode !== 'walk') return;
+  if (touch.look && e.pointerId === touch.look.id) { player.yaw += (e.clientX - touch.look.x) * .004; player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch + (e.clientY - touch.look.y) * .004)); touch.look.x = e.clientX; touch.look.y = e.clientY; }
+  if (touch.move && e.pointerId === touch.move.id) { let dx = e.clientX - touch.move.x, dy = e.clientY - touch.move.y; const L = Math.hypot(dx, dy);
+    touch.fast = L > STICK * 1.4; if (L > STICK) { dx *= STICK / L; dy *= STICK / L; }
+    touch.mx = dx / STICK; touch.mz = -dy / STICK; showStick(touch.move.x, touch.move.y, dx, dy); } });
+const endTouch = e => { if (touch.look && e.pointerId === touch.look.id) touch.look = null; if (touch.move && e.pointerId === touch.move.id) { touch.move = null; touch.mx = touch.mz = 0; touch.fast = false; $('stick').style.display = 'none'; } };
+canvas.addEventListener('pointerup', endTouch); canvas.addEventListener('pointercancel', endTouch);
+
+/* modes and places */
+const HINT = { overview: coarse ? 'One finger: turn · pinch: zoom · two fingers: move' : 'Drag to orbit · scroll to zoom · right-drag to pan', plan: coarse ? 'One finger: move · pinch: zoom' : 'Drag to pan · scroll to zoom · the drawing\'s orientation: the terrace faces the fjord',
+  walk: coarse ? 'Left thumb: walk · right thumb: look around' : 'Click to look around · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> faster · <kbd>Esc</kbd> release the mouse' };
+function setMode(m) { if (m === mode) return; if (mode === 'walk' && document.pointerLockElement) document.exitPointerLock(); mode = m;
+  cam = m === 'plan' ? ortho : m === 'walk' ? eye : persp; cP.enabled = m === 'overview'; cO.enabled = m === 'plan';
+  ['Over', 'Plan', 'Walk'].forEach(k => $('m' + k).classList.toggle('on', m === (k === 'Over' ? 'overview' : k.toLowerCase())));
+  stage.setInterior(m === 'walk'); document.body.classList.toggle('walk', m === 'walk'); $('cross').style.display = m === 'walk' && !coarse ? 'block' : 'none'; $('hint').innerHTML = HINT[m];
+  if (m === 'walk') { player.room = null; } roomLight(); applyWalls(); }
+$('mOver').onclick = () => setMode('overview'); $('mPlan').onclick = () => setMode('plan'); $('mWalk').onclick = () => setMode('walk');
+function goTo(v) { player.x = v.x; player.z = v.z; player.safe = [v.x, v.z]; player.yaw = v.yaw; player.pitch = v.pitch; setMode('walk'); player.room = null; stepPlayer(0); history.replaceState(null, '', '#' + v.id); }
+
+/* compass: north in the model's frame is the sun's azimuth 0 (engine/stage.js) */
+const NORTH = new THREE.Vector2(Math.sin(-SITE.north * Math.PI / 180), -Math.cos(-SITE.north * Math.PI / 180)), _f = new THREE.Vector3();
+function compass() { let a; if (mode === 'plan') a = Math.atan2(NORTH.x, -NORTH.y); else { cam.getWorldDirection(_f); const fa = Math.atan2(_f.x, -_f.z), na = Math.atan2(NORTH.x, -NORTH.y); a = na - fa; }
+  $('compass').firstElementChild.style.transform = `rotate(${a * 180 / Math.PI}deg)`; }
+
+/* start */
+setTime(); stage.snapExposure(); stage.fitShadow(CEN.x, CEN.z - 2, 17); applyWalls();
+$('hint').innerHTML = HINT[mode];
+if (coarse) { let ht; const showHint = () => { const h = $('hint'); h.style.opacity = 1; clearTimeout(ht); ht = setTimeout(() => h.style.opacity = 0, 7000); }; showHint(); for (const id of ['mOver', 'mPlan', 'mWalk']) $(id).addEventListener('click', showHint); }
+const start = VIEWS.find(v => '#' + v.id === location.hash);
+land.ready.finally(() => { $('load').style.display = 'none'; if (start) goTo(start); });
+let last = performance.now();
+function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (mode === 'walk') stepPlayer(dt); else if (mode === 'overview') cP.update(); else cO.update();
+  stage.frame(cam); placeLabels(); compass(); }
+requestAnimationFrame(loop);
+
+// for tools/shot.mjs: stand somewhere and say when the picture is ready
+window.Telleviko = { goTo: (id, yaw) => { const v = VIEWS.find(v => v.id === id); goTo(yaw === undefined ? v : { ...v, yaw }); }, where: () => [+player.x.toFixed(2), +player.z.toFixed(2), (player.room || {}).id], light: () => stage.debug(), look: pitch => { player.pitch = pitch; },
+  pick: (px, py) => { const rc = new THREE.Raycaster(), v = new THREE.Vector2(px / innerWidth * 2 - 1, -(py / innerHeight) * 2 + 1); rc.setFromCamera(v, cam);
+    return rc.intersectObjects(scene.children, true).slice(0, 3).map(h => { let o = h.object, path = []; while (o) { path.push((o.name || o.type) + (o.isInstancedMesh ? '#' + h.instanceId : '')); o = o.parent; } return { d: +h.distance.toFixed(1), p: h.point.toArray().map(v => +v.toFixed(1)), path: path.slice(0, 4).join('<'), geo: h.object.geometry.type, mat: h.object.material?.type || (h.object.material?.[0]?.type) }; }); }, setMode, setTime: (m, h) => { $('month').value = m; $('hour').value = h; setTime(); }, ready: land.ready,
+  overview: (x, y, z, tx = CEN.x, tz = CEN.z) => { setMode('overview'); persp.position.set(x, y, z); cP.target.set(tx, 0, tz); cP.update(); }, walls: full => (full ? $('wFull') : $('wCut')).click(),
+  walk: (x0, z0, x1, z1) => { const p = { x: x0, z: z0 }; player.safe = [x0, z0]; const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / .04);
+    for (let i = 1; i <= n; i++) { p.x += (x1 - x0) / n; p.z += (z1 - z0) / n; resolve(p, player.r); } return [p.x, p.z, (B.roomAt(p.x, p.z) || {}).id]; },
+  openings: geo.openings.filter(o => o.sill < .05).map(o => ({ id: o.id, a: o.a, b: o.b, t: o.t, kind: o.kind })), roomAt: (x, z) => (B.roomAt(x, z) || {}).id, rooms: B.rooms.map(r => [r.id, r.area]) };

@@ -1,0 +1,7 @@
+{
+  "name": "telleviko-3d",
+  "private": true,
+  "type": "module",
+  "description": "A walkable 3D model of Telleviko H1-401 (Os, Bjørnafjorden) with its real surroundings and view.",
+  "devDependencies": { "playwright-core": "^1.57.0" }
+}

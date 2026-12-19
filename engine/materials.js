@@ -1,0 +1,117 @@
+// Materials: a cache of plain PBR materials by colour, a few shared special ones, and procedural surfaces
+// (wood, tile, stone ...) drawn on canvases at load, so the page ships no texture files.
+// Colours are sRGB hex strings everywhere; three's colour management turns them linear.
+import * as THREE from './three.js';
+import { rng } from './util.js';
+
+export const lin = c => new THREE.Color(c);
+export const setCol = (m, c) => { m.color.set(c); };
+
+const cache = {};
+export function mat(c, o = {}) {
+  const k = c + JSON.stringify(o);
+  if (!cache[k]) { const m = new THREE.MeshStandardMaterial(Object.assign({ roughness: .82, metalness: 0 }, o)); m.color = lin(c); cache[k] = m; }
+  return cache[k];
+}
+
+// lighten or darken an sRGB hex colour, in sRGB terms (as a designer would pick it)
+export function shade(c, l) {
+  const k = new THREE.Color().setHex(parseInt(c.slice(1), 16), THREE.LinearSRGBColorSpace);
+  k.offsetHSL(0, 0, l, THREE.LinearSRGBColorSpace);
+  return '#' + k.getHexString(THREE.LinearSRGBColorSpace);
+}
+
+export const OAK = '#c9a57a', BLACK = '#262626', WHITE = '#f2f1ec', STEEL = '#b9c0c4';
+export const GLASS = new THREE.MeshPhysicalMaterial({ color: lin('#e4eef1'), transparent: true, opacity: .1, roughness: .03, metalness: 0, reflectivity: .3, clearcoat: 0, depthWrite: false, side: THREE.DoubleSide });
+export const CHROME = new THREE.MeshStandardMaterial({ color: lin('#e2e5e8'), metalness: .9, roughness: .22 });
+export const MIRROR = new THREE.MeshStandardMaterial({ color: lin('#dfe8ec'), metalness: 1, roughness: .05 });
+// something that glows: lamp shades, LED strips, screens. Strength is relative to the lamp being on.
+export const glow = (c, k = 1) => mat(c, { emissive: c, emissiveIntensity: k });
+
+let maxAniso = 8;
+export const setMaxAnisotropy = n => { maxAniso = n; };
+
+export function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+
+/* ---------- procedural surfaces: 1 uv unit = 1 metre; m = metres per texture repeat ---------- */
+function grain(c, S, R, amp) {
+  const im = c.getImageData(0, 0, S, S), d = im.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (R() - .5) * amp; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  c.putImageData(im, 0, 0);
+}
+function planks(c, S, R, hue, sat, lum, N) {
+  const ph = S / N;
+  for (let i = 0; i < N; i++) {
+    const n = R() < .5 ? 2 : 3, len = S / n, off = R() * S;
+    for (let k = 0; k < n; k++) {
+      const x = (off + k * len) % S, L = R() * 12 - 6, col = `hsl(${(hue + R() * 6).toFixed(1)},${(sat + R() * 10).toFixed(1)}%,${(lum + L).toFixed(1)}%)`, lines = [];
+      for (let g = 0; g < 26; g++) lines.push([i * ph + R() * ph, R() * 6.28, .5 + R() * 3, `rgba(${60 + R() * 40 | 0},${40 + R() * 24 | 0},20,${(.04 + R() * .1).toFixed(3)})`, .5 + R() * 1.6, .004 + R() * .01]);
+      for (const xx of [x, x - S]) {
+        c.save(); c.beginPath(); c.rect(xx, i * ph, len, ph); c.clip(); c.fillStyle = col; c.fillRect(xx, i * ph, len, ph);
+        for (const [y, a, amp, st, lw, fq] of lines) { c.strokeStyle = st; c.lineWidth = lw; c.beginPath(); for (let s = 0; s <= len; s += 16) { const yy = y + Math.sin(a + s * fq) * amp; s ? c.lineTo(xx + s, yy) : c.moveTo(xx, yy); } c.stroke(); }
+        c.fillStyle = 'rgba(50,35,20,.4)'; c.fillRect(xx, i * ph, 2, ph); c.restore();
+      }
+    }
+    c.fillStyle = 'rgba(50,35,20,.4)'; c.fillRect(0, i * ph, S, 2);
+  }
+  grain(c, S, R, 10);
+}
+function tiles(c, S, R, grout, n, v0, vr) {
+  c.fillStyle = grout; c.fillRect(0, 0, S, S); const t = S / n;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const v = v0 + R() * vr | 0; c.fillStyle = `rgb(${v},${v},${v - 2})`; c.fillRect(i * t + 2, j * t + 2, t - 4, t - 4); }
+  grain(c, S, R, 8);
+}
+// rough: base roughness; bump: relief from the texture's own shading
+export const SURF = {
+  oak: { m: 4.4, S: 2048, rough: .5, bump: .01, draw: (c, S, R) => planks(c, S, R, 38, 14, 87, 22) },
+  smoked: { m: 4.4, S: 2048, rough: .5, bump: .01, draw: (c, S, R) => planks(c, S, R, 26, 26, 44, 22) },
+  walnut: { m: 4.4, S: 2048, rough: .45, bump: .01, draw: (c, S, R) => planks(c, S, R, 22, 34, 33, 22) },
+  deck: { m: 2, S: 512, rough: .8, bump: .02, draw(c, S, R) { planks(c, S, R, 30, 22, 48, 14); c.fillStyle = 'rgba(20,15,10,.55)'; for (let i = 0; i < 14; i++) c.fillRect(0, i * S / 14, S, 4); } },
+  herring: {
+    m: 1.2, S: 1024, rough: .5, bump: .01, draw(c, S, R) {
+      c.fillStyle = '#8a6d4c'; c.fillRect(0, 0, S, S); const L = S / 2.2, W = L / 5;
+      for (let row = -4; row < 12; row++) for (let col = -2; col < 8; col++) for (const side of [0, 1]) {
+        const x0 = col * W * 2 + row * W, y0 = row * W * 2 + (side ? W : 0);
+        c.save(); c.translate(((x0 % S) + S) % S, ((y0 % S) + S) % S); c.rotate(side ? -Math.PI / 4 : Math.PI / 4); const L2 = R() * 10 - 5; c.fillStyle = `hsl(${32 + R() * 5},${36 + R() * 8}%,${66 + L2}%)`;
+        for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { c.save(); c.translate(ox, oy); c.fillRect(0, 0, L, W - 2); c.restore(); }
+        c.restore();
+      }
+      grain(c, S, R, 10);
+    }
+  },
+  tile: { m: 1.2, S: 512, rough: .35, bump: .02, draw: (c, S, R) => tiles(c, S, R, '#9a9995', 4, 182, 10) },
+  midtile: { m: 1.2, S: 512, rough: .4, bump: .02, draw: (c, S, R) => tiles(c, S, R, '#6a6a67', 2, 122, 10) },
+  dark: { m: 1.2, S: 512, rough: .4, bump: .02, draw: (c, S, R) => tiles(c, S, R, '#2c2c2b', 2, 72, 12) },
+  stone: { m: 1.6, S: 512, rough: .7, bump: .02, draw: (c, S, R) => tiles(c, S, R, '#7c7a74', 2, 150, 24) },
+  // large-format 60 x 120 cm porcelain, light neutral grey, fine pale grout (as in both bathrooms)
+  walltile: { m: 1.2, S: 512, rough: .3, bump: .01, draw(c, S, R) { c.fillStyle = '#b4b4b1'; c.fillRect(0, 0, S, S); for (let i = 0; i < 2; i++) { const v = 168 + R() * 6 | 0; c.fillStyle = `rgb(${v},${v + 1},${v + 1})`; c.fillRect(i * S / 2 + 1, 1, S / 2 - 2, S - 2); } grain(c, S, R, 4); } },
+  carpet: { m: 1, S: 512, rough: .97, bump: .006, draw(c, S, R) { c.fillStyle = '#b8b2a6'; c.fillRect(0, 0, S, S); grain(c, S, R, 40); } },
+  clad: { m: 3, S: 512, rough: .85, bump: .03, draw(c, S, R) { const n = 24, w = S / n; for (let i = 0; i < n; i++) { c.fillStyle = `hsl(${28 + R() * 6},${24 + R() * 10}%,${52 + R() * 12}%)`; c.fillRect(i * w, 0, w, S); c.fillStyle = 'rgba(40,25,10,.5)'; c.fillRect(i * w, 0, 2, S); } grain(c, S, R, 18); } },
+  concrete: { m: 2.5, S: 256, rough: .9, bump: .006, draw(c, S, R) { c.fillStyle = '#b4b2ac'; c.fillRect(0, 0, S, S); grain(c, S, R, 22); } },
+  // painted plaster: almost white noise, used as a faint relief so walls aren't perfectly flat CG
+  plaster: { m: 1.5, S: 256, rough: .9, bump: .004, draw(c, S, R) { c.fillStyle = '#ffffff'; c.fillRect(0, 0, S, S); grain(c, S, R, 14); } },
+};
+export const registerSurface = (name, spec) => { SURF[name] = spec; };
+
+const surfTex = {};
+export function surface(name) {
+  if (surfTex[name]) return surfTex[name];
+  const sp = SURF[name], cv = document.createElement('canvas'); cv.width = cv.height = sp.S;
+  const c = cv.getContext('2d', { willReadFrequently: true }); sp.draw(c, sp.S, rng(name.length * 977 + name.charCodeAt(0)));
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / sp.m, 1 / sp.m); t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace;
+  return surfTex[name] = t;
+}
+export function surfMat(name, color = '#ffffff', o = {}) {
+  const sp = SURF[name], t = surface(name);
+  const m = new THREE.MeshStandardMaterial(Object.assign({ map: t, roughness: sp.rough }, sp.bump ? { bumpMap: t, bumpScale: sp.bump } : {}, o));
+  m.color = lin(color); return m;
+}
+// a painted wall: flat colour with the plaster relief, no colour texture, so any paint colour reads true
+export function paintMat(color) {
+  const t = surface('plaster');
+  const m = new THREE.MeshStandardMaterial({ roughness: .9, bumpMap: t, bumpScale: SURF.plaster.bump });
+  m.color = lin(color); return m;
+}

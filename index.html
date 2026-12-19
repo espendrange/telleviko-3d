@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Telleviko">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#cfd8dd">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Telleviko H1-401 in 3D</title>
+<meta name="claude:search" content="A walkable 3D model of the top-floor flat H1-401 at Telleviko in Os, Bjørnafjorden: empty rooms traced from the sales drawing, the roof terrace and balcony, and the real surroundings from Kartverket terrain and OpenStreetMap, with the real sun, so you can stand on the terrace and see the view over the fjord.">
+<style>
+  :root { --ink: #1f2326; --mute: #6a7075; --line: rgba(31,35,38,.12); --bg: rgba(250,249,246,.92); --acc: #2f6f6a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #cfd8dd; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+  .panel { position: fixed; background: var(--bg); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 4px 18px rgba(0,0,0,.08); }
+  #head { top: 12px; left: 12px; padding: 10px 14px; max-width: 340px; }
+  #head h1 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
+  #head .sub { color: var(--mute); font-size: 12.5px; margin-top: 2px; }
+  #modes { top: 12px; left: 50%; transform: translateX(-50%); display: flex; padding: 4px; gap: 2px; }
+  button { font: inherit; border: 0; background: transparent; color: var(--ink); padding: 7px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  button { touch-action: manipulation; }
+  @media (hover: hover) { button:hover { background: rgba(0,0,0,.05); } }
+  button.on:hover { background: var(--ink); }
+  button.on { background: var(--ink); color: #fff; }
+  #sun { bottom: 12px; left: 50%; transform: translateX(-50%); padding: 8px 14px; display: flex; gap: 18px; align-items: center; }
+  #sun label { display: flex; gap: 8px; align-items: center; color: var(--mute); font-size: 12.5px; }
+  #sun output { color: var(--ink); font-variant-numeric: tabular-nums; min-width: 38px; }
+  input[type=range] { width: 150px; accent-color: var(--ink); }
+  #walls { top: 12px; right: 12px; padding: 4px; display: flex; gap: 2px; }
+  #compass { right: 18px; bottom: 18px; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; }
+  #compass svg { transition: transform .1s linear; }
+  #hint { bottom: 70px; left: 50%; transform: translateX(-50%); padding: 6px 12px; font-size: 12.5px; color: var(--mute); white-space: nowrap; }
+  kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: #fff; color: var(--ink); }
+  .label { position: fixed; transform: translate(-50%, -50%); pointer-events: none; text-align: center; font-size: 12px; line-height: 1.2; color: var(--ink); text-shadow: 0 0 3px #fff, 0 0 6px #fff; white-space: nowrap; }
+  .label b { display: block; font-weight: 650; font-size: 12.5px; }
+  .label span { color: #4b5257; }
+  #roomTag { top: 70px; left: 50%; transform: translateX(-50%); padding: 6px 14px; display: none; font-weight: 600; }
+  #cross { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: rgba(255,255,255,.85); box-shadow: 0 0 0 1px rgba(0,0,0,.35); display: none; pointer-events: none; }
+  #load { position: fixed; inset: 0; display: grid; place-items: center; color: var(--mute); background: #dfe4e6; z-index: 10; font-size: 15px; }
+  #credit { position: fixed; right: 92px; bottom: 6px; font-size: 10.5px; color: rgba(0,0,0,.5); }
+  #note { right: 12px; top: 64px; padding: 10px 12px; max-width: 270px; font-size: 12px; color: var(--mute); display: none; }
+  #note b { color: var(--ink); }
+  /* the thumb stick: shown where the left thumb lands, the knob follows it */
+  #stick { position: fixed; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 2px solid rgba(255,255,255,.75); background: rgba(31,35,38,.18); box-shadow: 0 2px 12px rgba(0,0,0,.2); display: none; pointer-events: none; z-index: 5; }
+  #stick i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(255,255,255,.9); box-shadow: 0 1px 6px rgba(0,0,0,.3); }
+  /* phones and tablets: bigger buttons, room for the notch and the home bar, the hint above the sliders */
+  @media (pointer: coarse) {
+    button { padding: 9px 13px; }
+    #head { top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); }
+    #walls { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
+    #sun { bottom: max(12px, env(safe-area-inset-bottom)); }
+    #hint { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 104px); transition: opacity .6s; pointer-events: none; white-space: normal; text-align: center; max-width: 92vw; font-size: 13px; color: var(--ink); }
+    #modes { top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 52px); }
+    #credit { display: none; } }
+  /* narrow screens (a phone held upright): the title only, the wall buttons under it, no compass */
+  @media (max-width: 760px) {
+    #head { max-width: none; right: 12px; padding: 8px 12px; } #head .sub { display: none; } #head h1 { font-size: 15px; }
+    #walls { top: calc(max(12px, env(safe-area-inset-top)) + 46px); left: 12px; right: 12px; justify-content: center; flex-wrap: wrap; }
+    #walls button { padding: 8px 9px; font-size: 13px; }
+    #roomTag { top: calc(max(12px, env(safe-area-inset-top)) + 100px); white-space: nowrap; font-size: 13px; }
+    #note { top: calc(max(12px, env(safe-area-inset-top)) + 100px); left: 12px; right: 12px; max-width: none; }
+    #sun { gap: 10px; padding: 6px 10px; } input[type=range] { width: 90px; } #compass, #credit { display: none; } }
+  /* a phone on its side: little height, so the title goes and the sliders get smaller */
+  @media (pointer: coarse) and (max-height: 500px) {
+    #head { display: none; } #modes { top: max(8px, env(safe-area-inset-top)); bottom: auto; left: max(12px, env(safe-area-inset-left)); transform: none; }
+    #walls { top: max(8px, env(safe-area-inset-top)); left: auto; } #roomTag { top: 60px; } #hint { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 48px); }
+    #sun { bottom: max(8px, env(safe-area-inset-bottom)); } #compass { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="head" class="panel"><h1>Telleviko H1-401</h1><div class="sub">Os, Bjørnafjorden · 162.9 m² · top floor · roof terrace 71.5 m² · balcony 4.5 m². Furnished as drawn. Walls: Jotun Kokos (hallways, living room), Jotun Sand (bedrooms).</div></div>
+<div id="modes" class="panel"><button id="mOver" class="on">Overview</button><button id="mPlan">Plan</button><button id="mWalk">Walk</button></div>
+<div id="walls" class="panel"><button id="wCut" class="on" title="Walls cut low, to see into the rooms">Cut walls</button><button id="wFull" title="Walls and roof at full height">Full</button><button id="wFurn" class="on" title="Furniture from the sales drawing, or the empty rooms">Furnished</button><button id="wPaint" class="on" title="The wall colours they chose, or the builder's white">Chosen colours</button><button id="wInfo" title="What is known and what is a guess">?</button></div>
+<div id="note" class="panel"><b>How this was made.</b> Walls, windows and rooms are traced from the sales drawing (traced room areas agree with the drawing within 2%). The flat is placed on H1's planned outline in Kartverket's map, so the compass and the sun are right. Terrain, trees and houses around come from Kartverket's laser scan and OpenStreetMap; the other Telleviko blocks are their planned outlines. Furniture stands where the sales drawing draws it, in the colours of the prospectus's interior pictures; the terrace and balcony sets follow its cover. The kitchen is the HTH "glatt beige" the prospectus shows.<br><br><b>Guesses:</b> floor height (about 20 m above the sea), ceiling height (2.7 m; the roof is sloped and the sections are not public), window sill and head heights.</div>
+<div id="sun" class="panel"><label>Month <input id="month" type="range" min="0" max="11" step="1" value="5"><output id="monthO">Jun</output></label><label>Time <input id="hour" type="range" min="4" max="23.5" step=".25" value="19"><output id="hourO">19:00</output></label></div>
+<div id="hint" class="panel"></div>
+<div id="compass" class="panel" title="North"><svg width="44" height="44" viewBox="-22 -22 44 44"><circle r="20" fill="none" stroke="rgba(0,0,0,.15)"/><path d="M0,-17 L5,0 L0,-3 L-5,0Z" fill="#c0392b"/><path d="M0,17 L5,0 L0,3 L-5,0Z" fill="#9aa0a4"/><text y="-6" text-anchor="middle" font-size="7" font-weight="700" fill="#fff" dy="0">N</text></svg></div>
+<div id="roomTag" class="panel"></div>
+<div id="cross"></div>
+<div id="stick"><i></i></div>
+<div id="labels"></div>
+<div id="credit">Terrain and buildings © Kartverket · map data © OpenStreetMap contributors · plan © Arkitektgruppen Cubus</div>
+<div id="load">Loading the flat and the hillside around it…</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module" src="app/main.js"></script>
+<script>setTimeout(()=>{ const l=document.getElementById('load'); if(l&&l.style.display!=='none') l.textContent='The 3D model could not load. Check your connection and reload.'; },30000);</script>
+</body>
+</html>
