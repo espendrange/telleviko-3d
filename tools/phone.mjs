@@ -5,7 +5,7 @@ const land = process.argv[2] === 'landscape', vp = land ? { width: 844, height: 
 const b = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const ctx = await b.newContext({ viewport: vp, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const p = await ctx.newPage(); p.on('pageerror', e => console.log('pageerror', e.message));
-await p.goto('http://127.0.0.1:8765/'); await p.waitForFunction(() => window.Telleviko?.ready, null, { timeout: 90000 }); await p.evaluate(() => window.Telleviko.ready);
+await p.goto(process.env.URL || 'http://127.0.0.1:8765/'); await p.waitForFunction(() => window.Telleviko?.ready, null, { timeout: 90000 }); await p.evaluate(() => window.Telleviko.ready);
 console.log('coarse', await p.evaluate(() => matchMedia('(pointer:coarse)').matches));
 await p.waitForTimeout(1500); const tag = land ? 'land-' : ''; await p.screenshot({ path: `shots/phone-${tag}overview.png` });
 await p.tap('#mWalk'); await p.waitForTimeout(800);
