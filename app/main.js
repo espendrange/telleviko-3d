@@ -32,7 +32,8 @@ let furnished = true; furnSegs(true);
 
 /* the chosen wall colours, against the builder's white */
 let painted = true;
-function applyPaint() { for (const id in B.paint) { const p = painted && PAINTS[ROOM_PAINT[id]]; B.paint[id].color.set(p ? p.hex : '#f2f0eb'); } stage.invalidate(true); }
+// tiled walls (the bathrooms) keep their tiles
+function applyPaint() { for (const id in B.paint) { if (B.paint[id].map) continue; const p = painted && PAINTS[ROOM_PAINT[id]]; B.paint[id].color.set(p ? p.hex : '#f2f0eb'); } stage.invalidate(true); }
 applyPaint();
 $('wPaint').onclick = () => { painted = !painted; applyPaint(); $('wPaint').classList.toggle('on', painted); $('wPaint').textContent = painted ? 'Chosen colours' : 'White walls'; };
 $('wFurn').onclick = () => { furnished = !furnished; furn.visible = furnished; furnSegs(furnished); $('wFurn').classList.toggle('on', furnished); $('wFurn').textContent = furnished ? 'Furnished' : 'Empty'; stage.invalidate(true); };

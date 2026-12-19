@@ -88,6 +88,12 @@ export const SURF = {
   stone: { m: 1.6, S: 512, rough: .7, bump: .02, draw: (c, S, R) => tiles(c, S, R, '#7c7a74', 2, 150, 24) },
   // large-format 60 x 120 cm porcelain, light neutral grey, fine pale grout (as in both bathrooms)
   walltile: { m: 1.2, S: 512, rough: .3, bump: .01, draw(c, S, R) { c.fillStyle = '#b4b4b1'; c.fillRect(0, 0, S, S); for (let i = 0; i < 2; i++) { const v = 168 + R() * 6 | 0; c.fillStyle = `rgb(${v},${v + 1},${v + 1})`; c.fillRect(i * S / 2 + 1, 1, S / 2 - 2, S - 2); } grain(c, S, R, 4); } },
+  // Paleo 60 x 60 cm porcelain in beige (the bathrooms, floor and walls): a soft stone mottle, thin pale grout
+  paleo: { m: 1.2, S: 1024, rough: .45, bump: .006, draw(c, S, R) {
+    c.fillStyle = '#d9d2c5'; c.fillRect(0, 0, S, S); const t = S / 2;
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const L = 77 + R() * 2.5; c.fillStyle = `hsl(38,${17 + R() * 3}%,${L}%)`; c.fillRect(i * t + 2, j * t + 2, t - 4, t - 4);
+      for (let k = 0; k < 160; k++) { const x = i * t + 2 + R() * (t - 4), y = j * t + 2 + R() * (t - 4), r = 20 + R() * 70; c.fillStyle = `hsla(36,16%,${R() < .5 ? 72 : 82}%,${.012 + R() * .02})`; c.beginPath(); c.arc(x, y, Math.min(r, x - i * t - 2, i * t + t - 2 - x, y - j * t - 2, j * t + t - 2 - y), 0, 7); c.fill(); } }
+    grain(c, S, R, 5); } },
   carpet: { m: 1, S: 512, rough: .97, bump: .006, draw(c, S, R) { c.fillStyle = '#b8b2a6'; c.fillRect(0, 0, S, S); grain(c, S, R, 40); } },
   clad: { m: 3, S: 512, rough: .85, bump: .03, draw(c, S, R) { const n = 24, w = S / n; for (let i = 0; i < n; i++) { c.fillStyle = `hsl(${28 + R() * 6},${24 + R() * 10}%,${52 + R() * 12}%)`; c.fillRect(i * w, 0, w, S); c.fillStyle = 'rgba(40,25,10,.5)'; c.fillRect(i * w, 0, 2, S); } grain(c, S, R, 18); } },
   concrete: { m: 2.5, S: 256, rough: .9, bump: .006, draw(c, S, R) { c.fillStyle = '#b4b2ac'; c.fillRect(0, 0, S, S); grain(c, S, R, 22); } },

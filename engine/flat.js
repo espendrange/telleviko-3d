@@ -24,9 +24,9 @@ export function buildFlat(scene, geo, extra) {
   const roomAt = (x, z) => { let best = null; for (const r of rooms) if (inPoly([x, z], r.poly) && (!best || r.area < best.area)) best = r; return best; };
   const indoor = r => r && r.kind !== 'out';
 
-  /* floors: oak indoors, tiles in the bathrooms, decking outside, concrete in the stores */
+  /* floors: oak indoors, beige Paleo tiles in the bathrooms, decking outside, concrete in the stores */
   const floors = new THREE.Group(); scene.add(floors);
-  const FLOOR = { living: 'oak', bed: 'oak', hall: 'oak', wet: 'tile', store: 'concrete', out: 'deck' };
+  const FLOOR = { living: 'oak', bed: 'oak', hall: 'oak', wet: 'paleo', store: 'concrete', out: 'deck' };
   const floorMats = {};
   for (const r of rooms) { const k = FLOOR[r.kind] || 'oak', m = floorMats[k] || (floorMats[k] = surfMat(k, k === 'deck' ? '#a08a70' : '#ffffff'));
     const g = new THREE.ShapeGeometry(shapeOf(r.poly)); g.rotateX(-Math.PI / 2); const me = new THREE.Mesh(g, m); me.position.y = r.kind === 'out' ? -.03 : .002; me.receiveShadow = true; me.userData.room = r; r.mesh = me; floors.add(me); }
@@ -35,7 +35,8 @@ export function buildFlat(scene, geo, extra) {
 
   /* walls: every layer extruded; side faces sorted by what they face */
   const walls = new THREE.Group(); scene.add(walls);
-  const paint = {}; for (const r of rooms) if (indoor(r)) paint[r.id] = paintMat(WHITE);
+  // the bathrooms are tiled to the ceiling; every other room is painted
+  const paint = {}, wetWall = surfMat('paleo'); for (const r of rooms) if (indoor(r)) paint[r.id] = r.kind === 'wet' ? wetWall : paintMat(WHITE);
   const facade = surfMat('clad', FACADE), cap = mat('#77756f'), reveal = paintMat(WHITE), glassM = GLASS;
   const matList = [facade, cap, reveal, ...rooms.filter(indoor).map(r => paint[r.id])], matIx = new Map(matList.map((m, i) => [m, i]));
   // each side triangle goes to the room 12 cm in front of it (or the facade); tops and bottoms are caps
