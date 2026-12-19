@@ -105,7 +105,9 @@ function stepPlayer(dt) {
   const r = B.roomAt(player.x, player.z) || (inDoorway(player.x, player.z) ? player.room : null); if (r !== player.room) { player.room = r; roomLight(); if (r) { const t = $('roomTag'); const pc = painted && PAINTS[ROOM_PAINT[r.id]]; t.textContent = `${r.en} · ${r.listed.toFixed(1)} m²${pc ? ' · ' + pc.name : ''}`; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 2200); } }
   eye.position.set(player.x, (r && r.kind === 'out' ? -.03 : 0) + player.h + Math.sin(player.bob) * .015, player.z); eye.rotation.set(player.pitch, player.yaw, 0);
 }
-function roomLight() { const r = player.room; stage.setDaylight(mode === 'walk' && r ? B.daylight[r.id] ?? 1 : 1, !!r && r.kind === 'out'); }
+// one steady light in every room (lamps on where there is little window): adapting per room read as lights going up and
+// down at each door. Only stepping outside changes it.
+function roomLight() { const r = player.room; stage.setDaylight(1, mode === 'walk' && !!r && r.kind === 'out'); }
 addEventListener('keydown', e => { const k = e.key.toLowerCase(); keys[k] = true; if (e.target.tagName === 'INPUT') return;
   if (!e.ctrlKey && !e.metaKey) { if (k === '1') setMode('overview'); if (k === '2') setMode('plan'); if (k === '3') setMode('walk'); } });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
