@@ -45,16 +45,18 @@
   #credit { position: fixed; right: 92px; bottom: 6px; font-size: 10.5px; color: rgba(0,0,0,.5); }
   #note { right: 12px; top: 64px; padding: 10px 12px; max-width: 270px; font-size: 12px; color: var(--mute); display: none; }
   #note b { color: var(--ink); }
-  /* the thumb stick: shown where the left thumb lands, the knob follows it */
-  #stick { position: fixed; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 2px solid rgba(255,255,255,.75); background: rgba(31,35,38,.18); box-shadow: 0 2px 12px rgba(0,0,0,.2); display: none; pointer-events: none; z-index: 5; }
-  #stick i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(255,255,255,.9); box-shadow: 0 1px 6px rgba(0,0,0,.3); }
+  /* the walk button (touch screens, Walk mode): hold it to walk forward */
+  #walkBtn { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 108px); width: 84px; height: 84px; border-radius: 50%;
+    display: none; place-items: center; background: rgba(250,249,246,.9); border: 1px solid var(--line); box-shadow: 0 4px 18px rgba(0,0,0,.18); color: var(--ink); touch-action: none; z-index: 5; padding: 0; font-size: 12px; font-weight: 600; }
+  #walkBtn svg { display: block; margin: 0 auto 1px; }
+  #walkBtn.held { background: var(--ink); color: #fff; transform: scale(.94); }
   /* phones and tablets: bigger buttons, room for the notch and the home bar, the hint above the sliders */
   @media (pointer: coarse) {
     button { padding: 9px 13px; }
     #head { top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); }
     #walls { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
     #sun { bottom: max(12px, env(safe-area-inset-bottom)); }
-    #hint { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 104px); transition: opacity .6s; pointer-events: none; white-space: normal; text-align: center; max-width: 92vw; font-size: 13px; color: var(--ink); }
+    #hint { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 104px); left: calc(50% + 50px); max-width: calc(100vw - 132px) !important; transition: opacity .6s; pointer-events: none; white-space: normal; text-align: center; max-width: 92vw; font-size: 13px; color: var(--ink); }
     #modes { top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 52px); }
     #credit { display: none; } }
   /* narrow screens (a phone held upright): the title only, the wall buttons under it, no compass */
@@ -69,7 +71,7 @@
   @media (pointer: coarse) and (max-height: 500px) {
     #head { display: none; } #modes { top: max(8px, env(safe-area-inset-top)); bottom: auto; left: max(12px, env(safe-area-inset-left)); transform: none; }
     #walls { top: max(8px, env(safe-area-inset-top)); left: auto; } #roomTag { top: 60px; } #hint { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 48px); }
-    #sun { bottom: max(8px, env(safe-area-inset-bottom)); } #compass { display: none; } }
+    #sun { bottom: max(8px, env(safe-area-inset-bottom)); } #compass { display: none; } #walkBtn { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 56px); } }
 </style>
 </head>
 <body>
@@ -83,7 +85,7 @@
 <div id="compass" class="panel" title="North"><svg width="44" height="44" viewBox="-22 -22 44 44"><circle r="20" fill="none" stroke="rgba(0,0,0,.15)"/><path d="M0,-17 L5,0 L0,-3 L-5,0Z" fill="#c0392b"/><path d="M0,17 L5,0 L0,3 L-5,0Z" fill="#9aa0a4"/><text y="-6" text-anchor="middle" font-size="7" font-weight="700" fill="#fff" dy="0">N</text></svg></div>
 <div id="roomTag" class="panel"></div>
 <div id="cross"></div>
-<div id="stick"><i></i></div>
+<button id="walkBtn" aria-label="Walk"><span><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Walk</span></button>
 <div id="labels"></div>
 <div id="credit">Terrain and buildings © Kartverket · map data © OpenStreetMap contributors · plan © Arkitektgruppen Cubus</div>
 <div id="load">Loading the flat and the hillside around it…</div>

@@ -98,7 +98,7 @@ const touch = { move: null, look: null, mx: 0, mz: 0 };
 function stepPlayer(dt) {
   let mx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + touch.mx, mz = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) + touch.mz;
   const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
-  const sp = keys.shift || touch.fast ? 2.8 : 1.4, sy = Math.sin(player.yaw), cy = Math.cos(player.yaw), dx = (-sy * mz + cy * mx) * sp * dt, dz = (-cy * mz - sy * mx) * sp * dt, n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .05));
+  const sp = keys.shift ? 2.8 : 1.4, sy = Math.sin(player.yaw), cy = Math.cos(player.yaw), dx = (-sy * mz + cy * mx) * sp * dt, dz = (-cy * mz - sy * mx) * sp * dt, n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .05));
   for (let i = 0; i < n; i++) { player.x += dx / n; player.z += dz / n; resolve(player, player.r); }
   if (ml > .05) player.bob += dt * sp * 5.5;
   // in a doorway you are still in the room you came from: its light holds until you are through
@@ -113,27 +113,25 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 const coarse = matchMedia('(pointer:coarse)').matches;
 canvas.addEventListener('click', () => { if (mode === 'walk' && !coarse && document.pointerLockElement !== canvas) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} } });
 addEventListener('mousemove', e => { if (mode !== 'walk' || document.pointerLockElement !== canvas) return; player.yaw -= e.movementX * .0022; player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch - e.movementY * .0022)); });
-// touch and mouse without pointer lock: drag on the left half to walk, on the right half to look
+// touch and mouse without pointer lock: a drag anywhere looks around; on touch screens the walk button walks
 canvas.addEventListener('pointerdown', e => { if (mode !== 'walk' || document.pointerLockElement === canvas) return; const s = { id: e.pointerId, x: e.clientX, y: e.clientY };
-  if (coarse && e.clientX < innerWidth / 2 && !touch.move) { touch.move = s; showStick(s.x, s.y, 0, 0); } else if (!touch.look) touch.look = s; canvas.setPointerCapture(e.pointerId); });
-// the stick is drawn where the thumb landed; pushing the knob to the ring is a walk, past it a little faster
-const STICK = 60;
-function showStick(x, y, dx, dy) { const st = $('stick'); st.style.display = 'block'; st.style.left = x + 'px'; st.style.top = y + 'px'; st.firstChild.style.transform = `translate(${dx}px, ${dy}px)`; }
+  if (!touch.look) { touch.look = s; canvas.setPointerCapture(e.pointerId); } });
 canvas.addEventListener('pointermove', e => { if (mode !== 'walk') return;
   if (touch.look && e.pointerId === touch.look.id) { player.yaw += (e.clientX - touch.look.x) * .004; player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch + (e.clientY - touch.look.y) * .004)); touch.look.x = e.clientX; touch.look.y = e.clientY; }
-  if (touch.move && e.pointerId === touch.move.id) { let dx = e.clientX - touch.move.x, dy = e.clientY - touch.move.y; const L = Math.hypot(dx, dy);
-    touch.fast = L > STICK * 1.4; if (L > STICK) { dx *= STICK / L; dy *= STICK / L; }
-    touch.mx = dx / STICK; touch.mz = -dy / STICK; showStick(touch.move.x, touch.move.y, dx, dy); } });
-const endTouch = e => { if (touch.look && e.pointerId === touch.look.id) touch.look = null; if (touch.move && e.pointerId === touch.move.id) { touch.move = null; touch.mx = touch.mz = 0; touch.fast = false; $('stick').style.display = 'none'; } };
+});
+// hold to walk forward, the way you look; let go to stop
+{ const wb = $('walkBtn'), go = on => e => { e.preventDefault(); touch.mz = on ? 1 : 0; wb.classList.toggle('held', on); if (on) wb.setPointerCapture(e.pointerId); };
+  wb.addEventListener('pointerdown', go(true)); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) wb.addEventListener(ev, go(false)); wb.addEventListener('contextmenu', e => e.preventDefault()); }
+const endTouch = e => { if (touch.look && e.pointerId === touch.look.id) touch.look = null;  };
 canvas.addEventListener('pointerup', endTouch); canvas.addEventListener('pointercancel', endTouch);
 
 /* modes and places */
 const HINT = { overview: coarse ? 'One finger: turn · pinch: zoom · two fingers: move' : 'Drag to orbit · scroll to zoom · right-drag to pan', plan: coarse ? 'One finger: move · pinch: zoom' : 'Drag to pan · scroll to zoom · the drawing\'s orientation: the terrace faces the fjord',
-  walk: coarse ? 'Left thumb: walk · right thumb: look around' : 'Click to look around · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> faster · <kbd>Esc</kbd> release the mouse' };
+  walk: coarse ? 'Hold the button to walk · drag anywhere to look around' : 'Click to look around · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> faster · <kbd>Esc</kbd> release the mouse' };
 function setMode(m) { if (m === mode) return; if (mode === 'walk' && document.pointerLockElement) document.exitPointerLock(); mode = m;
   cam = m === 'plan' ? ortho : m === 'walk' ? eye : persp; cP.enabled = m === 'overview'; cO.enabled = m === 'plan';
   ['Over', 'Plan', 'Walk'].forEach(k => $('m' + k).classList.toggle('on', m === (k === 'Over' ? 'overview' : k.toLowerCase())));
-  stage.setInterior(m === 'walk'); document.body.classList.toggle('walk', m === 'walk'); $('cross').style.display = m === 'walk' && !coarse ? 'block' : 'none'; $('hint').innerHTML = HINT[m];
+  stage.setInterior(m === 'walk'); document.body.classList.toggle('walk', m === 'walk'); $('cross').style.display = m === 'walk' && !coarse ? 'block' : 'none'; $('walkBtn').style.display = m === 'walk' && coarse ? 'grid' : 'none'; if (m !== 'walk') touch.mz = 0; $('hint').innerHTML = HINT[m];
   if (m === 'walk') { player.room = null; } roomLight(); applyWalls(); }
 $('mOver').onclick = () => setMode('overview'); $('mPlan').onclick = () => setMode('plan'); $('mWalk').onclick = () => setMode('walk');
 function goTo(v) { player.x = v.x; player.z = v.z; player.safe = [v.x, v.z]; player.yaw = v.yaw; player.pitch = v.pitch; setMode('walk'); player.room = null; stepPlayer(0); history.replaceState(null, '', '#' + v.id); }
@@ -156,7 +154,7 @@ function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now 
 requestAnimationFrame(loop);
 
 // for tools/shot.mjs: stand somewhere and say when the picture is ready
-window.Telleviko = { goTo: (id, yaw) => { const v = VIEWS.find(v => v.id === id); goTo(yaw === undefined ? v : { ...v, yaw }); }, where: () => [+player.x.toFixed(2), +player.z.toFixed(2), (player.room || {}).id], light: () => stage.debug(), look: pitch => { player.pitch = pitch; },
+window.Telleviko = { goTo: (id, yaw) => { const v = VIEWS.find(v => v.id === id); goTo(yaw === undefined ? v : { ...v, yaw }); }, where: () => [+player.x.toFixed(2), +player.z.toFixed(2), (player.room || {}).id, +player.yaw.toFixed(2)], light: () => stage.debug(), look: pitch => { player.pitch = pitch; },
   pick: (px, py) => { const rc = new THREE.Raycaster(), v = new THREE.Vector2(px / innerWidth * 2 - 1, -(py / innerHeight) * 2 + 1); rc.setFromCamera(v, cam);
     return rc.intersectObjects(scene.children, true).slice(0, 3).map(h => { let o = h.object, path = []; while (o) { path.push((o.name || o.type) + (o.isInstancedMesh ? '#' + h.instanceId : '')); o = o.parent; } return { d: +h.distance.toFixed(1), p: h.point.toArray().map(v => +v.toFixed(1)), path: path.slice(0, 4).join('<'), geo: h.object.geometry.type, mat: h.object.material?.type || (h.object.material?.[0]?.type) }; }); }, setMode, setTime: (m, h) => { $('month').value = m; $('hour').value = h; setTime(); }, ready: land.ready,
   overview: (x, y, z, tx = CEN.x, tz = CEN.z) => { setMode('overview'); persp.position.set(x, y, z); cP.target.set(tx, 0, tz); cP.update(); }, walls: full => (full ? $('wFull') : $('wCut')).click(),
