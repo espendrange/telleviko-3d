@@ -166,7 +166,7 @@ export function createStage(canvas, { site, center, quality = 'auto' }) {
     renderer.setPixelRatio(LADDER[step][0]); renderer.setSize(innerWidth, innerHeight, false);
     if (composer) {
       composer.setPixelRatio(LADDER[step][0]); composer.setSize(innerWidth, innerHeight);
-      const s = renderer.getDrawingBufferSize(new THREE.Vector2()); gtao.setSize(Math.ceil(s.x / 2), Math.ceil(s.y / 2));
+      const s = renderer.getDrawingBufferSize(new THREE.Vector2()); gtao.setSize(s.x, s.y);   // at half size its upscale leaves a ragged dark seam along every door and wall edge
     }
     invalidate(true);
   }

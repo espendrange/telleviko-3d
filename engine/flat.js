@@ -28,7 +28,7 @@ export function buildFlat(scene, geo, extra) {
   const floors = new THREE.Group(); scene.add(floors);
   const FLOOR = { living: 'oak', bed: 'oak', hall: 'oak', wet: 'paleo', store: 'concrete', out: 'deck' };
   const floorMats = {};
-  for (const r of rooms) { const k = FLOOR[r.kind] || 'oak', m = floorMats[k] || (floorMats[k] = surfMat(k, k === 'deck' ? '#a08a70' : '#ffffff'));
+  for (const r of rooms) { const k = FLOOR[r.kind] || 'oak', m = floorMats[k] || (floorMats[k] = surfMat(k, k === 'deck' ? '#a08a70' : k === 'oak' ? '#f0dcc4' : '#ffffff'));   // oak: the warm light oak of the prospectus
     const g = new THREE.ShapeGeometry(shapeOf(r.poly)); g.rotateX(-Math.PI / 2); const me = new THREE.Mesh(g, m); me.position.y = r.kind === 'out' ? -.03 : .002; me.receiveShadow = true; me.userData.room = r; r.mesh = me; floors.add(me); }
   // under the floors, so there is no gap under thin walls or at the edges
   { const g = new THREE.ShapeGeometry(shapeOf(geo.foot)); g.rotateX(-Math.PI / 2); const me = new THREE.Mesh(g, mat('#b8b3aa')); me.position.y = -.05; me.receiveShadow = true; floors.add(me); }
@@ -63,6 +63,7 @@ export function buildFlat(scene, geo, extra) {
   for (const g of glassGeos) { const me = new THREE.Mesh(g, glassM); walls.add(me); }
 
   /* windows and glazed doors: a pane in the middle of the wall and a dark frame round it */
+  const leafSegs = [], leafM = mat('#f5f4f0', { roughness: .45 }), frontM = mat('#e9e7e2', { roughness: .5 }), steelM = mat('#b9bbbd', { metalness: .9, roughness: .3 });
   const frameM = mat(FRAME, { roughness: .55 }), railM = mat(RAIL, { roughness: .5 }), sillM = mat(SILL), panes = new THREE.Group(); walls.add(panes);
   const along = (o, s, k, y) => { const d = [(o.b[0] - o.a[0]) / o.w, (o.b[1] - o.a[1]) / o.w], nn = [-d[1], d[0]]; return new THREE.Vector3(o.a[0] + d[0] * s + nn[0] * k, y, o.a[1] + d[1] * s + nn[1] * k); };
   const bar = (o, s0, s1, y0, y1, th, m, k = 0) => { const me = new THREE.Mesh(new THREE.BoxGeometry(s1 - s0, y1 - y0, th), m); const c = along(o, (s0 + s1) / 2, k, (y0 + y1) / 2); me.position.copy(c); me.rotation.y = -Math.atan2(o.b[1] - o.a[1], o.b[0] - o.a[0]); me.castShadow = m !== GLASS; me.receiveShadow = true; panes.add(me); return me; };
@@ -80,15 +81,54 @@ export function buildFlat(scene, geo, extra) {
       if (y0 > .05) for (const side of [-1, 1]) { const r = roomAt(...(() => { const p = along(o, o.w / 2, side * (o.t / 2 + .15), 0); return [p.x, p.z]; })()); if (indoor(r)) bar(o, -.03, o.w + .03, y0 - .02, y0, o.t / 2 - .01, sillM, side * o.t / 4); }
     } else {
       // interior doors: a light lining round the opening
-      const lin = mat('#ecebe6'), t = o.t + .02;
+      const lin = mat('#ecebe6'), t = o.t + .004;   // 2 mm proud of the wall: a deeper step shows as a ragged line in the ambient occlusion
       // it laps 5 mm into the wall, so no face of it lies in a face of the wall (they would fight and shimmer)
-      bar(o, -.005, .03, 0, o.head + .005, t, lin); bar(o, o.w - .03, o.w + .005, 0, o.head + .005, t, lin); bar(o, 0, o.w, o.head - .03, o.head + .005, t, lin);
+      // its 1 cm edges are too thin for the sun's shadow map: they would show a ragged dark line, so they take no part in it
+      for (const me of [bar(o, -.005, .03, 0, o.head + .005, t, lin), bar(o, o.w - .03, o.w + .005, 0, o.head + .005, t, lin), bar(o, 0, o.w, o.head - .03, o.head + .005, t, lin)]) me.castShadow = me.receiveShadow = false;
+      if (!o.pocket && o.w < 1.2) doorLeaf(o);
     }
   }
 
+  /* door leaves: smooth white, a steel lever. The front door is shut (the landing is not modelled); the others stand open
+     at a right angle into the room they serve (bedroom, bathroom, store before a living room before a hall), hinged at the jamb
+     nearer a wall */
+  function doorLeaf(o) {
+    const lw = o.w - .06, at = (u, k) => { const p = along(o, u, k, 0); return [p.x, p.z]; }, sideRoom = k => roomAt(...at(o.w / 2, k * (o.t / 2 + .3)));
+    if (o.front) { bar(o, .03, o.w - .03, .005, o.head - .03, .05, frontM); for (const f of [-1, 1]) { bar(o, o.w - .14, o.w - .1, 1.0, 1.02, .07, steelM, f * .05); bar(o, o.w - .24, o.w - .1, 1.0, 1.02, .02, steelM, f * .08); } return; }
+    const A = sideRoom(1), B = sideRoom(-1), serves = r => !r ? -1 : ['wet', 'bed', 'store'].includes(r.kind) ? 2 : r.kind === 'hall' ? 0 : 1;   // never into a hall or corridor if it can open into a room
+    const side = serves(A) !== serves(B) ? (serves(A) > serves(B) ? 1 : -1) : ((A && A.area) || 0) <= ((B && B.area) || 0) ? 1 : -1, room = side > 0 ? A : B;
+    // the hinge goes at the jamb where a wall runs on past it into the room, so the open leaf lies along that wall
+    const walled = u => !(room && inPoly(at(u, side * (o.t / 2 + .45)), room.poly));
+    const hingeB = walled(o.w + .25) && !walled(-.25), uh = hingeB ? o.w - .05 : .05;
+    bar(o, uh - .02, uh + .02, .005, o.head - .035, lw, leafM, side * (o.t / 2 + lw / 2 + .005));
+    const kh = side * (o.t / 2 + lw - .07); for (const f of [-1, 1]) { bar(o, uh + f * .02, uh + f * .06, 1.0, 1.02, .02, steelM, kh); bar(o, uh + f * .05, uh + f * .07, 1.0, 1.02, .12, steelM, kh + side * .05); }
+    const p0 = at(uh, side * o.t / 2), p1 = at(uh, side * (o.t / 2 + lw)); leafSegs.push([...p0, ...p1]);
+  }
+
+  /* skirting: a white board along the foot of every painted wall, broken at doorways */
+  { const parts = [], skM = mat('#f4f3ef', { roughness: .5 }), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
+    for (const r of rooms) { if (!indoor(r) || r.kind === 'wet') continue; const P = r.poly;
+      for (let i = 0; i < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length], L = Math.hypot(bx - ax, bz - az); if (L < .05) continue;
+        const d = [(bx - ax) / L, (bz - az) / L]; let nn = [-d[1], d[0]]; const mid = [(ax + bx) / 2 + nn[0] * .05, (az + bz) / 2 + nn[1] * .05]; if (!inPoly(mid, P)) nn = [-nn[0], -nn[1]];
+        let cuts = [];
+        for (const o of geo.openings) { if (o.sill > .05) continue; const off = q => (q[0] - ax) * nn[0] + (q[1] - az) * nn[1], par = q => (q[0] - ax) * d[0] + (q[1] - az) * d[1];
+          if (Math.abs(off(o.a)) > o.t / 2 + .12 || Math.abs(off(o.b)) > o.t / 2 + .12) continue; cuts.push([Math.min(par(o.a), par(o.b)) - .035, Math.max(par(o.a), par(o.b)) + .035]); }
+        cuts.sort((p, q) => p[0] - q[0]); let s0 = 0; const runs = []; for (const [c0, c1] of cuts) { if (c0 > s0) runs.push([s0, Math.min(c0, L)]); s0 = Math.max(s0, c1); } if (s0 < L) runs.push([s0, L]);
+        for (const [u0, u1] of runs) { if (u1 - u0 < .04) continue; const g = new THREE.BoxGeometry(u1 - u0, .07, .012); const um = (u0 + u1) / 2;
+          Q.setFromAxisAngle(Y, -Math.atan2(d[1], d[0])); M.compose(new THREE.Vector3(ax + d[0] * um + nn[0] * .006, .035, az + d[1] * um + nn[1] * .006), Q, new THREE.Vector3(1, 1, 1)); g.applyMatrix4(M); parts.push(g); } } }
+    if (parts.length) { const me = new THREE.Mesh(THREE.mergeGeometries(parts), skM); me.receiveShadow = true; walls.add(me); } }
+
   /* ceilings, seen only from inside; the roof and the parts of the building around the flat */
   const ceiling = new THREE.Group(); ceiling.visible = false; scene.add(ceiling);
-  for (const r of rooms) { if (!indoor(r)) continue; const g = new THREE.ShapeGeometry(shapeOf(r.poly)); g.rotateX(-Math.PI / 2); const me = new THREE.Mesh(g, mat(CEIL, { side: THREE.DoubleSide })); me.position.y = H - .002; me.receiveShadow = true; me.castShadow = true; ceiling.add(me); }
+  const ceilM = mat(CEIL, { side: THREE.DoubleSide, emissive: CEIL, emissiveIntensity: .32 });   // the light the floor, walls and lamps throw back up: a real white ceiling never reads mid-grey
+  const lampM = mat('#ffffff', { emissive: '#fff3dc', emissiveIntensity: 1.6 }), rimM = mat('#dcdcda', { metalness: .6, roughness: .35 }), lampG = new THREE.CylinderGeometry(.045, .045, .006, 20), rimG = new THREE.CylinderGeometry(.055, .055, .004, 20);
+  // recessed downlights in the halls, corridor and bathrooms, on a grid kept clear of the walls
+  for (const r of rooms) { if (!indoor(r) || !['hall', 'wet'].includes(r.kind)) continue; const xs = r.poly.map(p => p[0]), zs = r.poly.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+    const nx = Math.max(1, Math.round((x1 - x0) / 1.5)), nz = Math.max(1, Math.round((z1 - z0) / 1.5));
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x = x0 + (x1 - x0) * (i + .5) / nx, z = z0 + (z1 - z0) * (j + .5) / nz;
+      if (!inPoly([x, z], r.poly) || [[.4, 0], [-.4, 0], [0, .4], [0, -.4]].some(([dx, dz]) => !inPoly([x + dx, z + dz], r.poly))) continue;
+      const a = new THREE.Mesh(rimG, rimM), b = new THREE.Mesh(lampG, lampM); a.position.set(x, H - .004, z); b.position.set(x, H - .006, z); ceiling.add(a, b); } }
+  for (const r of rooms) { if (!indoor(r)) continue; const g = new THREE.ShapeGeometry(shapeOf(r.poly)); g.rotateX(-Math.PI / 2); const me = new THREE.Mesh(g, ceilM); me.position.y = H - .002; me.receiveShadow = true; me.castShadow = true; ceiling.add(me); }
   const roof = new THREE.Mesh(slab(geo.roof, [], H, H + .45), [mat(ROOF, { roughness: .9 }), facade]); roof.castShadow = roof.receiveShadow = true; ceiling.add(roof);
   const shed = geo.rooms.find(r => r.id === 'shed'); if (shed && shed.poly) { const m = new THREE.Mesh(slab(shed.poly.map(p => [p[0], p[1]]), [], 2.3, 2.4), mat(ROOF)); m.castShadow = true; walls.add(m); }
 
@@ -102,6 +142,7 @@ export function buildFlat(scene, geo, extra) {
   for (const L of geo.layers) { if (L.y1 < .3 && !L.id.includes(':sill')) continue; if (L.y0 > 1.2) continue; for (const s of L.shapes) for (const P of [s.o, ...s.h]) for (let i = 0; i < P.length; i++) SEG.push([...P[i], ...P[(i + 1) % P.length]]); }
   for (const o of geo.openings) if (o.kind === 'win') SEG.push([o.a[0], o.a[1], o.b[0], o.b[1]]);
     else if (o.kind === 'slide') SEG.push([o.a[0], o.a[1], (o.a[0] + o.b[0]) / 2, (o.a[1] + o.b[1]) / 2]);
+  SEG.push(...leafSegs);
   if (extra.balcony) { const P = extra.balcony.poly; for (let i = 0; i < P.length - 1; i++) SEG.push([...P[i], ...P[i + 1]]); }
 
   return { rooms, roomAt, floors, walls, ceiling, paint, facade, SEG, daylight: daylight(geo, rooms, roomAt) };

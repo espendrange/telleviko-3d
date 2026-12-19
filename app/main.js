@@ -156,7 +156,7 @@ function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now 
 requestAnimationFrame(loop);
 
 // for tools/shot.mjs: stand somewhere and say when the picture is ready
-window.Telleviko = { goTo: (id, yaw) => { const v = VIEWS.find(v => v.id === id); goTo(yaw === undefined ? v : { ...v, yaw }); }, where: () => [+player.x.toFixed(2), +player.z.toFixed(2), (player.room || {}).id, +player.yaw.toFixed(2)], light: () => stage.debug(), look: pitch => { player.pitch = pitch; },
+window.Telleviko = { goTo: (id, yaw) => { const v = typeof id === 'object' ? { id: 'here', pitch: 0, ...id } : VIEWS.find(v => v.id === id); goTo(yaw === undefined ? v : { ...v, yaw }); }, where: () => [+player.x.toFixed(2), +player.z.toFixed(2), (player.room || {}).id, +player.yaw.toFixed(2)], light: () => stage.debug(), look: pitch => { player.pitch = pitch; },
   pick: (px, py) => { const rc = new THREE.Raycaster(), v = new THREE.Vector2(px / innerWidth * 2 - 1, -(py / innerHeight) * 2 + 1); rc.setFromCamera(v, cam);
     return rc.intersectObjects(scene.children, true).slice(0, 3).map(h => { let o = h.object, path = []; while (o) { path.push((o.name || o.type) + (o.isInstancedMesh ? '#' + h.instanceId : '')); o = o.parent; } return { d: +h.distance.toFixed(1), p: h.point.toArray().map(v => +v.toFixed(1)), path: path.slice(0, 4).join('<'), geo: h.object.geometry.type, mat: h.object.material?.type || (h.object.material?.[0]?.type) }; }); }, setMode, setTime: (m, h) => { $('month').value = m; $('hour').value = h; setTime(); }, ready: land.ready,
   overview: (x, y, z, tx = CEN.x, tz = CEN.z) => { setMode('overview'); persp.position.set(x, y, z); cP.target.set(tx, 0, tz); cP.update(); }, walls: full => (full ? $('wFull') : $('wCut')).click(),

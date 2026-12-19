@@ -84,7 +84,7 @@ export const CORE = [[1.8, 9.65], [5.05, 9.65], [5.05, 15.35], [4.75, 15.35], [1
 export const VIEWS = [
   { id: 'terrace', name: 'Roof terrace: the view', x: 10.4, z: 4.2, yaw: -.3, pitch: -.16 },
   { id: 'terrace-door', name: 'Out the terrace door', x: 8.3, z: 7.35, yaw: 0, pitch: -.05 },
-  { id: 'living', name: 'Living room', x: 9.75, z: 11.3, yaw: -.95, pitch: -.1 },
+  { id: 'living', name: 'Living room', x: 10.35, z: 11.55, yaw: -.95, pitch: -.1 },
   { id: 'kitchen', name: 'Kitchen from the sofa', x: 14.2, z: 8.2, yaw: 2.55, pitch: -.1 },
   { id: 'library', name: 'Library', x: 5.0, z: 8.3, yaw: -1.25, pitch: -.08 },
   { id: 'hall', name: 'Front door and hall', x: 5.7, z: 10.7, yaw: -1.8, pitch: -.08 },

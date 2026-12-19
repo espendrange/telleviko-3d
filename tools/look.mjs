@@ -1,0 +1,8 @@
+// A picture from any spot: node tools/look.mjs x z yaw [pitch] [name]   -> shots/<name>.png
+import { chromium } from 'playwright-core';
+const [x, z, yaw, pitch = 0, name = 'look'] = process.argv.slice(2);
+const b = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: 1100, height: 700 } }); p.on('pageerror', e => console.log('pageerror', e.message));
+await p.goto('http://127.0.0.1:8765/'); await p.waitForFunction(() => window.Telleviko?.ready, null, { timeout: 90000 }); await p.evaluate(() => window.Telleviko.ready);
+await p.evaluate(v => window.Telleviko.goTo(v), { x: +x, z: +z, yaw: +yaw, pitch: +pitch }); await p.waitForTimeout(1800);
+await p.screenshot({ path: `shots/${name}.png` }); await b.close(); console.log(`shots/${name}.png`);
