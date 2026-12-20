@@ -124,11 +124,12 @@ export function buildFlat(scene, geo, extra) {
   const ceilM = mat(CEIL, { side: THREE.DoubleSide, emissive: CEIL, emissiveIntensity: .32 });   // the light the floor, walls and lamps throw back up: a real white ceiling never reads mid-grey
   const lampM = mat('#ffffff', { emissive: '#fff3dc', emissiveIntensity: 1.6 }), rimM = mat('#dcdcda', { metalness: .6, roughness: .35 }), lampG = new THREE.CylinderGeometry(.045, .045, .006, 20), rimG = new THREE.CylinderGeometry(.055, .055, .004, 20);
   // recessed downlights in the halls, corridor and bathrooms, on a grid kept clear of the walls
+  const downlights = [];
   for (const r of rooms) { if (!indoor(r) || !['hall', 'wet'].includes(r.kind)) continue; const xs = r.poly.map(p => p[0]), zs = r.poly.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
     const nx = Math.max(1, Math.round((x1 - x0) / 1.5)), nz = Math.max(1, Math.round((z1 - z0) / 1.5));
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x = x0 + (x1 - x0) * (i + .5) / nx, z = z0 + (z1 - z0) * (j + .5) / nz;
       if (!inPoly([x, z], r.poly) || [[.4, 0], [-.4, 0], [0, .4], [0, -.4]].some(([dx, dz]) => !inPoly([x + dx, z + dz], r.poly))) continue;
-      const a = new THREE.Mesh(rimG, rimM), b = new THREE.Mesh(lampG, lampM); a.position.set(x, H - .004, z); b.position.set(x, H - .006, z); ceiling.add(a, b); } }
+      const a = new THREE.Mesh(rimG, rimM), b = new THREE.Mesh(lampG, lampM); a.position.set(x, H - .004, z); b.position.set(x, H - .006, z); ceiling.add(a, b); downlights.push({ x, z, y: H - .01, room: r.id }); } }
   // each ceiling is painted with its room's walls (main.js sets the colour with the paint); tiled rooms get the tile's beige
   const ceilPaint = {};
   for (const r of rooms) { if (!indoor(r)) continue; const g = new THREE.ShapeGeometry(shapeOf(r.poly)); g.rotateX(-Math.PI / 2);
@@ -150,7 +151,7 @@ export function buildFlat(scene, geo, extra) {
   if (extra.balcony) { const P = extra.balcony.poly; for (let i = 0; i < P.length - 1; i++) SEG.push([...P[i], ...P[i + 1]]); }
 
   for (const m of [...Object.values(ceilPaint), lampM, rimM, leafM, frontM, steelM, mat('#ecebe6'), sillM]) inside.add(m);
-  return { rooms, roomAt, floors, walls, ceiling, ceilPaint, paint, inside, facade, SEG, daylight: daylight(geo, rooms, roomAt) };
+  return { rooms, roomAt, floors, walls, ceiling, ceilPaint, ceilM, paint, inside, downlights, downlightM: lampM, facade, SEG, daylight: daylight(geo, rooms, roomAt) };
 }
 
 // How much daylight reaches each room, 0 to 1: its glazing to the outside over its floor (15% of the floor reads fully

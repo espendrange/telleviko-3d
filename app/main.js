@@ -9,7 +9,9 @@ import { surfMat, mat } from '../engine/materials.js';
 import { esc } from '../engine/util.js';
 import { SITE, VIEWS, SPAWN, CORE, BALCONY, PAINTS, ROOM_PAINT } from '../plans/h1-401.js';
 import { CAT, ctx } from '../catalog/telleviko.js';
-import '../catalog/real.js';   // the softer builds replace the block ones
+import '../catalog/real.js';
+import { createTapWalk } from './tapwalk.js';
+import { createLamps } from './lamps.js';   // the softer builds replace the block ones
 import { FURNITURE } from '../plans/h1-401-furniture.js';
 
 const $ = id => document.getElementById(id);
@@ -23,7 +25,7 @@ const B = buildFlat(scene, geo, { balcony: BALCONY });
 ctx.H = H;
 const furn = new THREE.Group(), hanging = [], WALL_SEGS = B.SEG.length; scene.add(furn);
 for (const it of FURNITURE) { const c = CAT[it.type]; if (!c) { console.warn('no catalogue type', it.type); continue; }
-  const w = it.w ?? c.w, d = it.d ?? c.d, g = new THREE.Group(), inner = new THREE.Group(); c.build(inner, w, d, { color: c.col, ...it }, c.h); g.add(inner);
+  const w = it.w ?? c.w, d = it.d ?? c.d, g = new THREE.Group(), inner = new THREE.Group(); c.build(inner, w, d, { color: c.col, ...it }, c.h); g.add(inner); g.userData.type = it.type;
   g.position.set(it.x, it.y || 0, it.z); g.rotation.y = -it.rot * Math.PI / 180; furn.add(g); if (c.h > 2) hanging.push(g);
   if (c.pass || c.flat || c.h < .3) continue;
   const a = -it.rot * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), q = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([lx, lz]) => [it.x + lx * ca + lz * sa, it.z - lx * sa + lz * ca]);
@@ -32,6 +34,7 @@ for (const it of FURNITURE) { const c = CAT[it.type]; if (!c) { console.warn('no
 { const inside = new Set(B.inside); for (const g of furn.children) { const r = B.roomAt(g.position.x, g.position.z); if (!r || r.kind === 'out') continue;
     g.traverse(o => { if (o.material) for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial) inside.add(m); }); }
   stage.setInsideMaterials(inside); }
+const lamps = createLamps({ scene, stage, B, furn, H });
 const FURN_SEGS = B.SEG.splice(WALL_SEGS), furnSegs = on => { B.SEG.length = WALL_SEGS; if (on) B.SEG.push(...FURN_SEGS); };
 let furnished = true; furnSegs(true);
 
@@ -69,7 +72,7 @@ addEventListener('resize', resize); resize();
 /* sun and season */
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function setTime() { const m = +$('month').value, h = +$('hour').value; $('monthO').textContent = MONTHS[m]; $('hourO').textContent = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
-  stage.setTime(m, h); land.setSeason(m); }
+  const s = stage.setTime(m, h); land.setSeason(m); lamps.setDay(s.day); }
 $('month').oninput = $('hour').oninput = setTime;
 
 /* walls cut low in the overview, so the rooms read from above */
@@ -100,18 +103,25 @@ function inDoorway(x, z) { for (const o of WAYS) { const [ax, az] = o.a, [bx, bz
     const t = ((x - ax) * dx + (z - az) * dz) / (L * L), d = Math.abs((x - ax) * dz - (z - az) * dx) / L; if (t > 0 && t < 1 && d < o.t / 2 + .35) return true; } return false; }
 const inside = (x, z) => !!B.roomAt(x, z) || inDoorway(x, z);
 const touch = { move: null, look: null, mx: 0, mz: 0 };
+const tapWalk = createTapWalk({ scene, B, inside, targets: () => [B.floors, furn, B.walls], player });
 function stepPlayer(dt) {
   let mx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + touch.mx, mz = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) + touch.mz;
   const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
-  const sp = keys.shift ? 2.8 : 1.4, sy = Math.sin(player.yaw), cy = Math.cos(player.yaw), dx = (-sy * mz + cy * mx) * sp * dt, dz = (-cy * mz - sy * mx) * sp * dt, n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .05));
+  const sp = keys.shift ? 2.8 : 1.4, sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
+  let dx = (-sy * mz + cy * mx) * sp * dt, dz = (-cy * mz - sy * mx) * sp * dt, moving = ml > .05;
+  if (moving) tapWalk.stop(); else { const w = tapWalk.step(dt); if (w) { dx = w[0] * sp * dt; dz = w[1] * sp * dt; moving = Math.hypot(...w) > .05; } }   // a tapped spot, when no key or button walks
+  const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .05));
   for (let i = 0; i < n; i++) { player.x += dx / n; player.z += dz / n; resolve(player, player.r); }
-  if (ml > .05) player.bob += dt * sp * 5.5;
+  if (moving) player.bob += dt * sp * 5.5;
   // in a doorway you are still in the room you came from: its light holds until you are through
   const r = B.roomAt(player.x, player.z) || (inDoorway(player.x, player.z) ? player.room : null); if (r !== player.room) { player.room = r; roomLight(); if (r) { const t = $('roomTag'); const pc = painted && PAINTS[ROOM_PAINT[r.id]]; t.textContent = `${r.en} · ${r.listed.toFixed(1)} m²${pc ? ' · ' + pc.name : ''}`; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 2200); } }
   eye.position.set(player.x, (r && r.kind === 'out' ? -.03 : 0) + player.h + Math.sin(player.bob) * .015, player.z); eye.rotation.set(player.pitch, player.yaw, 0);
 }
 // one steady light in every room (lamps on where there is little window): adapting per room read as lights going up and
 // down at each door. Only stepping outside changes it.
+// the room you look into, a step ahead: its lamps light too, so they don't pop on as you go through the door
+const AHEAD = new THREE.Vector3();
+function roomAhead() { eye.getWorldDirection(AHEAD); const r = B.roomAt(eye.position.x + AHEAD.x * .8, eye.position.z + AHEAD.z * .8); return (r && r.kind !== 'out' ? r : player.room).id; }
 function roomLight() { const r = player.room; stage.setDaylight(1, mode === 'walk' && !!r && r.kind === 'out'); }
 addEventListener('keydown', e => { const k = e.key.toLowerCase(); keys[k] = true; if (e.target.tagName === 'INPUT') return;
   if (!e.ctrlKey && !e.metaKey) { if (k === '1') setMode('overview'); if (k === '2') setMode('plan'); if (k === '3') setMode('walk'); } });
@@ -121,24 +131,26 @@ const coarse = matchMedia('(pointer:coarse)').matches;
 canvas.addEventListener('click', () => { if (mode === 'walk' && !coarse && document.pointerLockElement !== canvas) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} } });
 addEventListener('mousemove', e => { if (mode !== 'walk' || document.pointerLockElement !== canvas) return; player.yaw -= e.movementX * .0022; player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch - e.movementY * .0022)); });
 // touch and mouse without pointer lock: a drag anywhere looks around; on touch screens the walk button walks
-canvas.addEventListener('pointerdown', e => { if (mode !== 'walk' || document.pointerLockElement === canvas) return; const s = { id: e.pointerId, x: e.clientX, y: e.clientY };
+canvas.addEventListener('pointerdown', e => { if (mode !== 'walk' || document.pointerLockElement === canvas) return; const s = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now() };
   if (!touch.look) { touch.look = s; canvas.setPointerCapture(e.pointerId); } });
 canvas.addEventListener('pointermove', e => { if (mode !== 'walk') return;
+  if (touch.look && e.pointerId === touch.look.id && Math.hypot(e.clientX - touch.look.x0, e.clientY - touch.look.y0) > 10) tapWalk.stop();   // a drag to look takes over from a tapped walk
   if (touch.look && e.pointerId === touch.look.id) { player.yaw += (e.clientX - touch.look.x) * .004; player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch + (e.clientY - touch.look.y) * .004)); touch.look.x = e.clientX; touch.look.y = e.clientY; }
 });
 // hold to walk forward, the way you look; let go to stop
-{ const wb = $('walkBtn'), go = on => e => { e.preventDefault(); touch.mz = on ? 1 : 0; wb.classList.toggle('held', on); if (on) wb.setPointerCapture(e.pointerId); };
+{ const wb = $('walkBtn'), go = on => e => { e.preventDefault(); if (on) tapWalk.stop(); touch.mz = on ? 1 : 0; wb.classList.toggle('held', on); if (on) wb.setPointerCapture(e.pointerId); };
   wb.addEventListener('pointerdown', go(true)); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) wb.addEventListener(ev, go(false)); wb.addEventListener('contextmenu', e => e.preventDefault()); }
-const endTouch = e => { if (touch.look && e.pointerId === touch.look.id) touch.look = null;  };
+// a quick tap that hardly moved, on a touch screen: walk there
+const endTouch = e => { const l = touch.look; if (coarse && l && e.pointerId === l.id && e.type === 'pointerup' && performance.now() - l.t0 < 350 && Math.hypot(e.clientX - l.x0, e.clientY - l.y0) < 10) tapWalk.tap(e.clientX, e.clientY, eye); if (touch.look && e.pointerId === touch.look.id) touch.look = null;  };
 canvas.addEventListener('pointerup', endTouch); canvas.addEventListener('pointercancel', endTouch);
 
 /* modes and places */
 const HINT = { overview: coarse ? 'One finger: turn · pinch: zoom · two fingers: move' : 'Drag to orbit · scroll to zoom · right-drag to pan', plan: coarse ? 'One finger: move · pinch: zoom' : 'Drag to pan · scroll to zoom · the drawing\'s orientation: the terrace faces the fjord',
-  walk: coarse ? 'Hold the button to walk · drag anywhere to look around' : 'Click to look around · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> faster · <kbd>Esc</kbd> release the mouse' };
+  walk: coarse ? 'Tap where you want to go · drag to look around · or hold the button to walk' : 'Click to look around · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> faster · <kbd>Esc</kbd> release the mouse' };
 function setMode(m) { if (m === mode) return; if (mode === 'walk' && document.pointerLockElement) document.exitPointerLock(); mode = m;
   cam = m === 'plan' ? ortho : m === 'walk' ? eye : persp; cP.enabled = m === 'overview'; cO.enabled = m === 'plan';
   ['Over', 'Plan', 'Walk'].forEach(k => $('m' + k).classList.toggle('on', m === (k === 'Over' ? 'overview' : k.toLowerCase())));
-  stage.setInterior(m === 'walk'); document.body.classList.toggle('walk', m === 'walk'); $('cross').style.display = m === 'walk' && !coarse ? 'block' : 'none'; $('walkBtn').style.display = m === 'walk' && coarse ? 'grid' : 'none'; if (m !== 'walk') touch.mz = 0; $('hint').innerHTML = HINT[m];
+  stage.setInterior(m === 'walk'); document.body.classList.toggle('walk', m === 'walk'); $('cross').style.display = m === 'walk' && !coarse ? 'block' : 'none'; $('walkBtn').style.display = m === 'walk' && coarse ? 'grid' : 'none'; if (m !== 'walk') { touch.mz = 0; tapWalk.stop(); } $('hint').innerHTML = HINT[m];
   if (m === 'walk') { player.room = null; } roomLight(); applyWalls(); }
 $('mOver').onclick = () => setMode('overview'); $('mPlan').onclick = () => setMode('plan'); $('mWalk').onclick = () => setMode('walk');
 function goTo(v) { player.x = v.x; player.z = v.z; player.safe = [v.x, v.z]; player.yaw = v.yaw; player.pitch = v.pitch; setMode('walk'); player.room = null; stepPlayer(0); history.replaceState(null, '', '#' + v.id); }
@@ -157,11 +169,12 @@ land.ready.finally(() => { $('load').style.display = 'none'; if (start) goTo(sta
 let last = performance.now();
 function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (mode === 'walk') stepPlayer(dt); else if (mode === 'overview') cP.update(); else cO.update();
+  lamps.update(mode === 'walk' ? eye.position : (mode === 'plan' ? cO.target : cP.target), mode === 'walk' && player.room && player.room.kind !== 'out' ? roomAhead() : null, dt, mode === 'walk' && player.room && player.room.kind !== 'out' ? player.room.id : undefined);
   stage.frame(cam); placeLabels(); compass(); }
 requestAnimationFrame(loop);
 
 // for tools/shot.mjs: stand somewhere and say when the picture is ready
-window.Telleviko = { goTo: (id, yaw) => { const v = typeof id === 'object' ? { id: 'here', pitch: 0, ...id } : VIEWS.find(v => v.id === id); goTo(yaw === undefined ? v : { ...v, yaw }); }, where: () => [+player.x.toFixed(2), +player.z.toFixed(2), (player.room || {}).id, +player.yaw.toFixed(2)], light: () => stage.debug(), look: pitch => { player.pitch = pitch; },
+window.Telleviko = { lamps: () => lamps.debug(), tapWhy: () => tapWalk.why, tapPath: () => tapWalk.path(), walkTo: (x, z) => { const t = performance.now(), ok = tapWalk.go(x, z); return [ok, tapWalk.why, Math.round(performance.now() - t) + 'ms']; }, goTo: (id, yaw) => { const v = typeof id === 'object' ? { id: 'here', pitch: 0, ...id } : VIEWS.find(v => v.id === id); goTo(yaw === undefined ? v : { ...v, yaw }); }, where: () => [+player.x.toFixed(2), +player.z.toFixed(2), (player.room || {}).id, +player.yaw.toFixed(2)], light: () => stage.debug(), look: pitch => { player.pitch = pitch; },
   pick: (px, py) => { const rc = new THREE.Raycaster(), v = new THREE.Vector2(px / innerWidth * 2 - 1, -(py / innerHeight) * 2 + 1); rc.setFromCamera(v, cam);
     return rc.intersectObjects(scene.children, true).slice(0, 3).map(h => { let o = h.object, path = []; while (o) { path.push((o.name || o.type) + (o.isInstancedMesh ? '#' + h.instanceId : '')); o = o.parent; } return { d: +h.distance.toFixed(1), p: h.point.toArray().map(v => +v.toFixed(1)), path: path.slice(0, 4).join('<'), geo: h.object.geometry.type, mat: h.object.material?.type || (h.object.material?.[0]?.type) }; }); }, setMode, setTime: (m, h) => { $('month').value = m; $('hour').value = h; setTime(); }, ready: land.ready,
   overview: (x, y, z, tx = CEN.x, tz = CEN.z) => { setMode('overview'); persp.position.set(x, y, z); cP.target.set(tx, 0, tz); cP.update(); }, walls: full => (full ? $('wFull') : $('wCut')).click(),
