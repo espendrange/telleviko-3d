@@ -37,7 +37,7 @@ export function buildFlat(scene, geo, extra) {
   const walls = new THREE.Group(); scene.add(walls);
   // the bathrooms are tiled to the ceiling; every other room is painted
   const paint = {}, wetWall = surfMat('paleo'); for (const r of rooms) if (indoor(r)) paint[r.id] = r.kind === 'wet' ? wetWall : paintMat(WHITE);
-  const facade = surfMat('clad', FACADE), planks = surfMat('planks', '#998a7e'), cap = mat('#9aa3a8', { roughness: .45, metalness: .3 }), reveal = paintMat(WHITE), glassM = GLASS;
+  const facade = surfMat('clad', FACADE), planks = surfMat('planks', '#cdb7a0'), cap = mat('#9aa3a8', { roughness: .45, metalness: .3 }), reveal = paintMat(WHITE), glassM = GLASS;
   const inside = new Set([reveal, ...Object.values(paint), ...rooms.filter(indoor).map(r => floorMats[FLOOR[r.kind] || 'oak'])]);   // lit as rooms, see stage.lightInside
   const matList = [facade, planks, cap, reveal, ...rooms.filter(indoor).map(r => paint[r.id])], matIx = new Map(matList.map((m, i) => [m, i]));
   // each side triangle goes to the room 12 cm in front of it (or the facade); tops and bottoms are caps
@@ -52,7 +52,7 @@ export function buildFlat(scene, geo, extra) {
       // the underside of a lintel and the top of a sill are seen: paint them, only the hidden top and foot of the walls stay cap
       if (Math.abs(n.y) >= .5) { const y = P[k + 1], x = (P[k] + P[k + 3] + P[k + 6]) / 3, z = (P[k + 2] + P[k + 5] + P[k + 8]) / 3; if (y > .05 && y < TOP - .05 && inPoly([x, z], geo.roof)) m = reveal; }
       // in an opening (no room in front, but inside the storey's roof outline): the reveal round a window or door
-      if (Math.abs(n.y) < .5) { const x = (P[k] + P[k + 3] + P[k + 6]) / 3 + n.x * .12, z = (P[k + 2] + P[k + 5] + P[k + 8]) / 3 + n.z * .12, r = roomAt(x, z); m = indoor(r) ? paint[r.id] : !r && inPoly([x, z], geo.roof) ? reveal : r && r.kind === 'out' ? planks : facade; }   // walls onto the terrace: planks
+      if (Math.abs(n.y) < .5) { const x = (P[k] + P[k + 3] + P[k + 6]) / 3 + n.x * .12, z = (P[k + 2] + P[k + 5] + P[k + 8]) / 3 + n.z * .12, r = roomAt(x, z); m = indoor(r) ? paint[r.id] : !r && inPoly([x, z], geo.roof) ? reveal : r && r.kind === 'out' && n.x > .7 ? planks : facade; }   // planks only on the front (east) walls onto the terrace, as drawn
       groupsOf[matIx.get(m)].push([P.subarray(k, k + 9), N.subarray(k, k + 9), U.subarray(t * 6, t * 6 + 6)]);
     }
   }
@@ -163,7 +163,7 @@ export function buildFlat(scene, geo, extra) {
   const RT = H + .95, PT = RT + .2;
   const sided = (g, top) => { const G = g.toNonIndexed(), P = G.attributes.position.array, idx = { top: [], fac: [], pl: [] };
     for (let t = 0; t < P.length / 9; t++) { const k = t * 9; e1.set(P[k + 3] - P[k], P[k + 4] - P[k + 1], P[k + 5] - P[k + 2]); e2.set(P[k + 6] - P[k], P[k + 7] - P[k + 1], P[k + 8] - P[k + 2]); n.crossVectors(e1, e2).normalize();
-      if (n.y < -.5) continue; if (n.y > .5) { idx.top.push(t); continue; } const r = roomAt((P[k] + P[k + 3] + P[k + 6]) / 3 + n.x * .15, (P[k + 2] + P[k + 5] + P[k + 8]) / 3 + n.z * .15); (r && r.kind === 'out' ? idx.pl : idx.fac).push(t); }
+      if (n.y < -.5) continue; if (n.y > .5) { idx.top.push(t); continue; } const r = roomAt((P[k] + P[k + 3] + P[k + 6]) / 3 + n.x * .15, (P[k + 2] + P[k + 5] + P[k + 8]) / 3 + n.z * .15); (r && r.kind === 'out' && n.x > .7 ? idx.pl : idx.fac).push(t); }
     const order = [...idx.top, ...idx.fac, ...idx.pl], out = new THREE.BufferGeometry();
     for (const name of ['position', 'normal', 'uv']) { const A = G.attributes[name], sz = A.itemSize, arr = new Float32Array(order.length * 3 * sz); order.forEach((t, i) => arr.set(A.array.subarray(t * 3 * sz, (t + 1) * 3 * sz), i * 3 * sz)); out.setAttribute(name, new THREE.BufferAttribute(arr, sz)); }
     out.addGroup(0, idx.top.length * 3, 0); out.addGroup(idx.top.length * 3, idx.fac.length * 3, 1); out.addGroup((idx.top.length + idx.fac.length) * 3, idx.pl.length * 3, 2);
@@ -176,10 +176,6 @@ export function buildFlat(scene, geo, extra) {
   ceiling.add(sided(slab(geo.roof, [], H, RT), sedum));
   const ring = sided(slab(geo.roof, [inset(geo.roof, .3)], RT, PT), metal); ceiling.add(ring);
   { const cp = new THREE.Mesh(slab(inset(geo.roof, -.03), [inset(geo.roof, .33)], PT, PT + .03), metal); cp.castShadow = cp.receiveShadow = true; ceiling.add(cp); }   // the cap, lapping the walls
-  // the sun's shadow from the roof is a few cm late where it meets the walls (shadow bias), so a lit band ran round the top of every
-  // room and swam as you walked: an invisible caster under each ceiling closes it
-  { const hide = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
-    for (const r of rooms) { if (!indoor(r)) continue; const b = new THREE.Mesh(slab(r.poly, [], ceilY(r) - .3, ceilY(r) - .02), hide); b.castShadow = true; b.receiveShadow = false; ceiling.add(b); } }
   const shed = geo.rooms.find(r => r.id === 'shed'); if (shed && shed.poly) { const m = new THREE.Mesh(slab(shed.poly.map(p => [p[0], p[1]]), [], 2.3, 2.4), mat(ROOF)); m.castShadow = true; walls.add(m); }
 
   if (extra.balcony) { const P = extra.balcony.poly, slabM = new THREE.Mesh(slab(P, [], -.3, -.03), [mat('#55595c'), facade]); slabM.castShadow = slabM.receiveShadow = true; walls.add(slabM);
