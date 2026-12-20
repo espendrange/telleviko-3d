@@ -137,20 +137,17 @@ canvas.addEventListener('pointermove', e => { if (mode !== 'walk') return;
   if (touch.look && e.pointerId === touch.look.id && Math.hypot(e.clientX - touch.look.x0, e.clientY - touch.look.y0) > 10) tapWalk.look();   // look around while a tapped walk goes on
   if (touch.look && e.pointerId === touch.look.id) { player.yaw += (e.clientX - touch.look.x) * .004; player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch + (e.clientY - touch.look.y) * .004)); touch.look.x = e.clientX; touch.look.y = e.clientY; }
 });
-// hold to walk forward, the way you look; let go to stop
-{ const wb = $('walkBtn'), go = on => e => { e.preventDefault(); if (on) tapWalk.stop(); touch.mz = on ? 1 : 0; wb.classList.toggle('held', on); if (on) wb.setPointerCapture(e.pointerId); };
-  wb.addEventListener('pointerdown', go(true)); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) wb.addEventListener(ev, go(false)); wb.addEventListener('contextmenu', e => e.preventDefault()); }
 // a quick tap that hardly moved, on a touch screen: walk there
 const endTouch = e => { const l = touch.look; if (coarse && l && e.pointerId === l.id && e.type === 'pointerup' && performance.now() - l.t0 < 350 && Math.hypot(e.clientX - l.x0, e.clientY - l.y0) < 10) tapWalk.tap(e.clientX, e.clientY, eye); if (touch.look && e.pointerId === touch.look.id) touch.look = null;  };
 canvas.addEventListener('pointerup', endTouch); canvas.addEventListener('pointercancel', endTouch);
 
 /* modes and places */
 const HINT = { overview: coarse ? 'One finger: turn · pinch: zoom · two fingers: move' : 'Drag to orbit · scroll to zoom · right-drag to pan', plan: coarse ? 'One finger: move · pinch: zoom' : 'Drag to pan · scroll to zoom · the drawing\'s orientation: the terrace faces the fjord',
-  walk: coarse ? 'Tap where you want to go, and look around on the way · or hold the button to walk' : 'Click to look around · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> faster · <kbd>Esc</kbd> release the mouse' };
+  walk: coarse ? 'Tap where you want to go · drag to look around, also on the way' : 'Click to look around · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> faster · <kbd>Esc</kbd> release the mouse' };
 function setMode(m) { if (m === mode) return; if (mode === 'walk' && document.pointerLockElement) document.exitPointerLock(); mode = m;
   cam = m === 'plan' ? ortho : m === 'walk' ? eye : persp; cP.enabled = m === 'overview'; cO.enabled = m === 'plan';
   ['Over', 'Plan', 'Walk'].forEach(k => $('m' + k).classList.toggle('on', m === (k === 'Over' ? 'overview' : k.toLowerCase())));
-  stage.setInterior(m === 'walk'); document.body.classList.toggle('walk', m === 'walk'); $('cross').style.display = m === 'walk' && !coarse ? 'block' : 'none'; $('walkBtn').style.display = m === 'walk' && coarse ? 'grid' : 'none'; if (m !== 'walk') { touch.mz = 0; tapWalk.stop(); } $('hint').innerHTML = HINT[m];
+  stage.setInterior(m === 'walk'); document.body.classList.toggle('walk', m === 'walk'); $('cross').style.display = m === 'walk' && !coarse ? 'block' : 'none'; if (m !== 'walk') { touch.mz = 0; tapWalk.stop(); } $('hint').innerHTML = HINT[m];
   if (m === 'walk') { player.room = null; } roomLight(); applyWalls(); }
 $('mOver').onclick = () => setMode('overview'); $('mPlan').onclick = () => setMode('plan'); $('mWalk').onclick = () => setMode('walk');
 function goTo(v) { player.x = v.x; player.z = v.z; player.safe = [v.x, v.z]; player.yaw = v.yaw; player.pitch = v.pitch; setMode('walk'); player.room = null; stepPlayer(0); history.replaceState(null, '', '#' + v.id); }
