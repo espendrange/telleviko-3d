@@ -10,6 +10,7 @@
 import * as THREE from './three.js';
 import { mat, surfMat } from './materials.js';
 import { rng } from './util.js';
+import { trees } from './trees.js';
 
 const AREA_COL = { grass: '#7fac45', play: '#a99b7a', wood: '#3d6330', scrub: '#62853f', wet: '#728f58', water: '#2a5a78', sand: '#cdc3a7', rock: '#8f8d86', pitch: '#5f9550',
   trackfield: '#a95e47', paved: '#8e8c88', paved2: '#a3a09a', farm: '#a9ad79' };
@@ -175,47 +176,6 @@ function block(site, u, cut = Infinity) {
 }
 
 // a crown: a ball with lumps (a few big bulges and smaller ones), smooth-shaded, so a wood reads as a canopy
-// leaves: a fine, uneven ripple on the crown's surface and darker hollows between clumps
-function leafMat() {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9 });
-  m.onBeforeCompile = s => {
-    s.vertexShader = 'varying vec3 vL;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vL = position;');
-    s.fragmentShader = 'varying vec3 vL;\nfloat lh(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\nfloat ln(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);\n  return mix(mix(mix(lh(i), lh(i + vec3(1,0,0)), f.x), mix(lh(i + vec3(0,1,0)), lh(i + vec3(1,1,0)), f.x), f.y), mix(mix(lh(i + vec3(0,0,1)), lh(i + vec3(1,0,1)), f.x), mix(lh(i + vec3(0,1,1)), lh(i + vec3(1,1,1)), f.x), f.y), f.z); }\n' + s.fragmentShader
-      .replace('#include <color_fragment>', '#include <color_fragment>\n  float clump = ln(vL * 3.1), leaf = ln(vL * 14.);\n  diffuseColor.rgb *= .62 + .46 * clump + .22 * (leaf - .5);')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  { float e = .07; vec3 q = vL * 9.; vec3 gr = vec3(ln(q + vec3(e,0,0)) - ln(q - vec3(e,0,0)), ln(q + vec3(0,e,0)) - ln(q - vec3(0,e,0)), ln(q + vec3(0,0,e)) - ln(q - vec3(0,0,e))) / (2. * e);\n    normal = normalize(normal - (viewMatrix * vec4(gr * .22, 0.)).xyz); }');
-  };
-  m.customProgramCacheKey = () => 'leaves'; return m;
-}
-
-let g0;
-function lumpy() {
-  g0 = new THREE.IcosahedronGeometry(1, 2);   // 162 vertices: thousands of trees on a phone g0.deleteAttribute('normal'); g0.deleteAttribute('uv');
-  const g = THREE.mergeVertices(g0), p = g.attributes.position, v = new THREE.Vector3(), R = rng(11);
-  const bumps = Array.from({ length: 9 }, () => [new THREE.Vector3(R() - .5, R() - .4, R() - .5).normalize(), .1 + R() * .14]);
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); let k = 1;
-    for (const [d, a] of bumps) k += a * Math.max(0, v.dot(d)) ** 3;
-    k += .05 * Math.sin(v.x * 9.1 + v.y * 5.3) * Math.sin(v.z * 8.7 - v.y * 4.1); if (v.y < -.3) k *= .9 + .1 * (1 + v.y);
-    p.setXYZ(i, v.x * k, v.y * k, v.z * k); }
-  g.computeVertexNormals(); return g;
-}
-
-function trees(site) {
-  const T = b64(site.trees), n = T.length / 4, R = rng(7), g = new THREE.Group();
-  const tg = new THREE.CylinderGeometry(.1, .16, 1, 6); tg.translate(0, .5, 0);
-  const trunks = new THREE.InstancedMesh(tg, mat('#5a4b3e', { roughness: 1 }), n), crowns = new THREE.InstancedMesh(lumpy(), leafMat(), n);
-  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), C = new THREE.Color();
-  const GR = ['#4d7a33', '#5f8c3b', '#40692e', '#6e9643', '#4a7330', '#5a8538'], CON = ['#2f4f2b', '#36572f', '#2a4727'], conif = [], tint = [];   // birch, oak and rowan; spruce and pine darker
-  for (let i = 0; i < n; i++) { const e = T[i * 4] / 10, nn = T[i * 4 + 1] / 10, y = T[i * 4 + 2] / 10, h = T[i * 4 + 3] / 10, conifer = R() < .45;
-    const cr = conifer ? Math.min(3.2, .6 + h * .15) : Math.min(5, 1 + h * .23), ch = conifer ? h * .8 : Math.min(h * .72, cr * 2.3), th = h - ch;   // crowns wide enough to meet in a wood
-    M.compose(V.set(e, y - .2, -nn), Q.identity(), Sc.set(1 + h * .03, th + ch * .3, 1 + h * .03)); trunks.setMatrixAt(i, M);
-    Q.setFromAxisAngle(Y, R() * 6.28); M.compose(V.set(e, y + th + ch / 2, -nn), Q, Sc.set(cr, ch / 2, cr * (.85 + R() * .3))); crowns.setMatrixAt(i, M);
-    crowns.setColorAt(i, C.set(conifer ? CON[i % CON.length] : GR[i % GR.length]).offsetHSL(0, 0, (R() - .5) * .06)); conif.push(conifer); tint.push(C.clone()); }
-  for (const m of [trunks, crowns]) { m.castShadow = true; m.receiveShadow = false; m.computeBoundingSphere(); g.add(m); }
-  const FROST = new THREE.Color('#c9d3d6'), BARE = new THREE.Color('#7d756c'), RUST = new THREE.Color('#b9823e');
-  g.userData.season = (w, a) => { tint.forEach((t, i) => { C.copy(t); if (conif[i]) C.lerp(FROST, w * .3); else C.lerp(RUST, a * .7).lerp(BARE, w); crowns.setColorAt(i, C); }); crowns.instanceColor.needsUpdate = true; };
-  return g;
-}
-
 /* buildSite(scene, stage, url, { coarse }) → { ready, setSeason(month), setNight(k), horizon, site } */
 export function buildSite(scene, stage, url, { coarse = false } = {}) {
   const root = new THREE.Group(), local = new THREE.Group(); root.add(local); scene.add(root);
@@ -260,7 +220,7 @@ export function buildSite(scene, stage, url, { coarse = false } = {}) {
     const farSea = new THREE.Mesh(new THREE.PlaneGeometry(2 * (Rv || Rf).half, 2 * (Rv || Rf).half), mat('#2a5878', { roughness: .25 })); farSea.rotation.x = -Math.PI / 2; farSea.position.set(cen[0], -F.floor + .1, -cen[1]); skyLocal.add(farSea);
     stage.setBackdrop(sky, { fogNear: 900, fogFar: 32000 });
     local.add(buildings(site, u));
-    const tr = trees(site); local.add(tr); root.userData.trees = [tr];
+    const tr = trees(site, b64); local.add(tr); root.userData.trees = [tr];
     // the block is in the model's frame already; one copy per cut height, made when first asked for
     const cuts = new Map(); let shown = null;
     api.setCut = (y = Infinity) => { let b = cuts.get(y); if (!b) { b = block(site, u, y); cuts.set(y, b); scene.add(b); } if (shown && shown !== b) shown.visible = false; b.visible = true; shown = b; stage.invalidate(true); };

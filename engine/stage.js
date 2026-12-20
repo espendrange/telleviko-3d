@@ -37,7 +37,7 @@ const SKY_VS = 'varying vec3 vD; void main(){ vD=position; gl_Position=projectio
 // fair-weather clouds: value noise on a layer above, thick in a band over the horizon and thin overhead (west coast
 // summer: cumulus over the fjord and the mountains)
 const SKY_FS = `uniform vec3 sunDir; uniform float day; uniform float dusk; varying vec3 vD;
-  float hsh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+  float hsh(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }   // no sin(): its precision on GPUs left the clouds in blocks
   float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hsh(i),hsh(i+vec2(1,0)),f.x),mix(hsh(i+vec2(0,1)),hsh(i+vec2(1,1)),f.x),f.y); }
   float fbm(vec2 p){ float a=.5, v=0.; for(int i=0;i<5;i++){ v+=a*vn(p); p=p*2.03+vec2(17.3,9.1); a*=.5; } return v; }
   void main(){ vec3 d=normalize(vD); float y=d.y, s=max(dot(d,sunDir),0.);
@@ -46,7 +46,7 @@ const SKY_FS = `uniform vec3 sunDir; uniform float day; uniform float dusk; vary
     vec3 c=y>0.?mix(hor,zen,pow(clamp(y,0.,1.),.55)):mix(hor*.8,vec3(.16,.16,.15)*day+.004,clamp(-y*5.,0.,1.));
     c+=vec3(1.,.84,.62)*(pow(s,5.)*.22+pow(s,48.)*.5)*step(-.02,y)*day;
     c+=vec3(1.,.95,.86)*smoothstep(.99935,.9997,s)*14.*step(0.,sunDir.y);
-    if(y>0.){ vec2 q=d.xz/(y+.06)*.9; float band=smoothstep(.0,.03,y)*(.55+.45*(1.-smoothstep(.04,.3,y)));
+    if(y>0.){ vec2 q=d.xz/(y+.06)*.9; q=mod(q+400.,800.)-400.; float band=smoothstep(.0,.03,y)*(.55+.45*(1.-smoothstep(.04,.3,y)));
       float n=fbm(q+vec2(3.1,1.7)), cov=smoothstep(.6-.12*band,.8,n)*band, lit=.75+.25*fbm(q*1.7+vec2(-.4,.3)-sunDir.xz*.15);
       vec3 cl=mix(vec3(.04,.045,.06),vec3(1.,.98,.95)*1.15,day)*mix(.72,1.,lit); cl=mix(cl,vec3(1.,.62,.4)*day,dusk*.5);
       c=mix(c,cl,cov*(1.-smoothstep(.0,.012,.012-y))); }

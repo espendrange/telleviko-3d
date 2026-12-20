@@ -132,7 +132,33 @@ const TR = []; { const half = 700, n = 2 * half, chm = new Float32Array(n * n), 
     let top = true, sum = 0; for (let dj = -2; dj <= 2 && top; dj++) for (let di = -2; di <= 2; di++) { const v = chm[k + dj * n + di]; if (v > h || (v === h && (dj < 0 || (dj === 0 && di < 0)))) { top = false; break; } if (Math.abs(di) <= 1 && Math.abs(dj) <= 1) sum += v; }
     if (!top || sum / 9 < h * .55) continue;
     const e = CEN[0] - half + i + .5, nn = CEN[1] + half - j - .5, r = Math.hypot(e - CEN[0], nn - CEN[1]); if (r > 450 && (i * 7 + j * 13) % 2) continue;   // thinner further out
-    TR.push(dm(e), dm(nn), dm(dtm1.at(e, nn) - FLOOR), dm(h)); } }
+    TR.push(dm(e), dm(nn), dm(dtm1.at(e, nn) - FLOOR), dm(h)); }
+  // a wood's canopy has fewer high points than trees: fill it, one tree in each 5 m where the canopy stands and
+  // none was found within 4.2 m
+  const cell = new Map(), key = (e, nn) => Math.floor(e / 5) + ',' + Math.floor(nn / 5);
+  for (let i = 0; i < TR.length; i += 4) { const e = TR[i] / 10, nn = TR[i + 1] / 10, k = key(e, nn); (cell.get(k) || cell.set(k, []).get(k)).push([e, nn]); }
+  const taken = (e, nn) => { for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (const p of cell.get((Math.floor(e / 5) + dx) + ',' + (Math.floor(nn / 5) + dz)) || []) if (Math.hypot(p[0] - e, p[1] - nn) < 4.2) return true; return false; };
+  let filled = 0;
+  for (let j = 3; j < n - 3; j += 5) for (let i = 3; i < n - 3; i += 5) { const k = j * n + i, h = chm[k]; if (h < 5 || h > 35 || bmask[k]) continue;
+    const e = CEN[0] - half + i + .5, nn = CEN[1] + half - j - .5; if (taken(e, nn) || Math.hypot(e - CEN[0], nn - CEN[1]) < 40) continue;   // the scan predates the blocks: their building site had trees
+    TR.push(dm(e), dm(nn), dm(dtm1.at(e, nn) - FLOOR), dm(h)); filled++; }
+  console.log('wood filled with', filled); }
+// Telleviko park: the lidar is older than the park, and has the trees cleared for its lawn. The lawn runs from the
+// road down to the water as far as the boathouse (48,-159); the wood on the point beyond it stands. One tree in eight
+// stays, young: the birches along the paths.
+{ const dec = a => { const o = []; let e = 0, n = 0; for (let i = 0; i < a.length; i += 2) { e += a[i] / 10; n += a[i + 1] / 10; o.push([e, n]); } return o; };
+  const park = A.filter(a => a.k === 'grass').map(a => dec(a.r[0])).find(P => inPoly([50, -120], P));
+  if (park) { const out = []; let k = 0, cut = 0;
+    for (let i = 0; i < TR.length; i += 4) { const e = TR[i] / 10, nn = TR[i + 1] / 10;
+      if (nn > -150 && inPoly([e, nn], park)) { if (k++ % 8) { cut++; continue; } out.push(TR[i], TR[i + 1], TR[i + 2], Math.min(TR[i + 3], 50)); continue; }
+      out.push(TR[i], TR[i + 1], TR[i + 2], TR[i + 3]); }
+    // the point beyond the boathouse is a tall, dense wood (the park's own photos), thinner in the scan: plant it
+    let planted = 0; const R = (i => () => (i = (i * 16807) % 2147483647) / 2147483647)(97);
+    for (let nn = -150; nn > -230; nn -= 4.5) for (let e = -10; e < 125; e += 4.5) { const pe = e + (R() - .5) * 3, pn = nn + (R() - .5) * 3;
+      if (!inPoly([pe, pn], park) || dtm1.at(pe, pn) < 1.5) continue;
+      let free = true; for (let i = 0; i < out.length && free; i += 4) if (Math.hypot(out[i] / 10 - pe, out[i + 1] / 10 - pn) < 3.5) free = false;
+      if (!free) continue; out.push(dm(pe), dm(pn), dm(dtm1.at(pe, pn) - FLOOR), dm(9 + R() * 7)); planted++; }
+    TR.length = 0; TR.push(...out); console.log('park lawn: cleared', cut, 'trees; the point planted with', planted); } else console.warn('park not found'); }
 console.log('trees', TR.length / 4);
 
 /* ---- horizon from the terrace: highest angle per degree of azimuth (surface model near, terrain far) */
