@@ -140,11 +140,12 @@ export function createStage(canvas, { site, center, quality = 'auto' }) {
   function setDaylight(lit, outdoors = false) { state.litGoal = lit; state.outdoors = outdoors; invalidate(); }
   const indoors = () => state.interior && !state.outdoors;
   // in a dark room by day your eyes open up as they do in the evening
-  function targetExposure() { const d = indoors() ? state.day * (.35 + .65 * state.lit) : state.day; return (indoors() ? 1.05 : 1.0) * (1 + 1.6 * (1 - d)); }
+  function targetExposure() { const d = indoors() ? state.day * (.35 + .65 * state.lit) : state.day; return 1 + 1.6 * (1 - d); }
   // indoors the room's reflections come from its windows by day and its lamps at night: the caller passes the lamps as fill
   // a room without windows keeps a little at night, from the rest of the flat through its door: never pitch black
   const roomEnvIntensity = () => Math.max(.5 * (.08 * Math.max(state.lit, .35) + .92 * state.day * state.lit), state.fill);
-  function envIntensity() { return indoors() ? roomEnvIntensity() : 1; }
+  // the sky lights everything but the inside, which keeps the room's light (lightInside): nothing switches as you go in or out
+  function envIntensity() { return 1; }
   // the inside of a building is lit by its rooms wherever you stand: seen from outside under the sky's light it turned blue
   let insideMats = [];
   function lightInside() { if (!roomEnv) return; const k = roomEnvIntensity(); for (const m of insideMats) { if (m.envMap !== roomEnv) { m.envMap = roomEnv; m.needsUpdate = true; } m.envMapIntensity = k; } }
@@ -217,7 +218,7 @@ export function createStage(canvas, { site, center, quality = 'auto' }) {
     if (!draw) { drewLast = false; return false; }
     if (drewLast) judge(now, ms); drewLast = true;
     renderer.toneMappingExposure = state.exposure; scene.environmentIntensity = envIntensity();
-    scene.environment = indoors() && roomEnv ? roomEnv : skyEnv; lightInside();
+    scene.environment = skyEnv; lightInside();
     if (aoOn() && cam.isPerspectiveCamera) { renderPass.camera = cam; gtao.camera = cam; composer.render(); }
     else renderer.render(scene, cam);
     return true;
@@ -231,7 +232,7 @@ export function createStage(canvas, { site, center, quality = 'auto' }) {
     if (q.ao && !composer) buildPost();
     renderer.setPixelRatio(1); renderer.setSize(w, h, false);
     renderer.toneMappingExposure = state.exposure; scene.environmentIntensity = envIntensity();
-    scene.environment = indoors() && roomEnv ? roomEnv : skyEnv; lightInside();
+    scene.environment = skyEnv; lightInside();
     if (composer && cam.isPerspectiveCamera) {
       composer.setPixelRatio(1); composer.setSize(w, h); gtao.setSize(Math.ceil(w / 2), Math.ceil(h / 2));
       renderPass.camera = cam; gtao.camera = cam; composer.render();
