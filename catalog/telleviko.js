@@ -44,6 +44,19 @@ Object.assign(CAT, {
     if (it.sink !== undefined) { box(g, .5, .006, .4, '#7d8083', it.sink, .918, -.02); cyl(g, .012, .012, .3, CHROME, it.sink, .92, -d / 2 + .08, 10); box(g, .02, .02, .2, CHROME, it.sink, 1.2, -d / 2 + .17); } } },
   tallunit: { name: 'Fridge column', grp: 'Kitchen', w: .6, d: .6, h: 2.25, col: '#d8cbb8', build(g, w, d, it) {
     box(g, w, 2.25, d - .02, it.color, 0, 0, -.01); box(g, w - .006, .004, .004, shade(it.color, -.2), 0, 1.2, d / 2); handle(g, w / 2 - .05, 1.0, d / 2, .012).scale.y = 30; handle(g, w / 2 - .05, 1.5, d / 2, .012).scale.y = 30; } },
+  // a wall of full-height units, left to right: it.mods = [[kind, width], ...]; pantry, oven (with a microwave over it), fridge2 (double doors)
+  tallwall: { name: 'Tall units', grp: 'Kitchen', w: 2.7, d: .6, h: 2.25, col: '#d8cbb8', build(g, w, d, it) {
+    const F = it.color, line = shade(F, -.2), z = d / 2, T = 2.25, GL = '#16181a';
+    box(g, w, .1, d - .06, '#3a3836', 0, 0, -.03); box(g, w, T - .1, d - .02, F, 0, .1, -.01);
+    const door = (x, wd, y0, y1) => { box(g, wd - .006, y1 - y0 - .006, .004, F, x, y0 + .003, z); box(g, wd, .004, .006, line, x, y1, z); };
+    const vbar = (x, y, len) => { const h = handle(g, x, y, z + .005, .012); h.scale.y = len / .04; };
+    let x0 = -w / 2;
+    for (const [kind, wd] of it.mods || [['pantry', w]]) { const x = x0 + wd / 2;
+      if (kind === 'pantry') { door(x, wd, .1, 1.45); door(x, wd, 1.45, T); vbar(x0 + wd - .05, 1.15, .4); vbar(x0 + wd - .05, 1.75, .4); }
+      if (kind === 'oven') { door(x, wd, .1, .78); handle(g, x, .7, z); box(g, wd - .04, .58, .01, GL, x, .82, z); box(g, wd - .1, .025, .03, '#9a9da0', x, 1.33, z + .02);
+        box(g, wd - .04, .36, .01, GL, x, 1.44, z); box(g, wd - .1, .02, .03, '#9a9da0', x, 1.76, z + .02); door(x, wd, 1.84, T); handle(g, x, 1.9, z); }
+      if (kind === 'fridge2') { box(g, .004, T - .1, .006, line, x, .1, z); door(x - wd / 4, wd / 2, .1, T); door(x + wd / 4, wd / 2, .1, T); vbar(x - .04, 1.15, .7); vbar(x + .04, 1.15, .7); }
+      box(g, .004, T - .1, .006, line, x0 + wd, .1, z); x0 += wd; } } },
   uppers: { name: 'Wall cabinets', grp: 'Kitchen', w: 2.4, d: .35, h: 2.25, pass: true, col: '#d8cbb8', build(g, w, d, it) {
     box(g, w, .72, d, it.color, 0, 1.5, 0); const n = Math.max(1, Math.round(w / .6)); for (let i = 1; i < n; i++) box(g, .004, .7, .004, shade(it.color, -.2), -w / 2 + i * w / n, 1.51, d / 2);
     box(g, w - .02, .01, .02, '#fff6e0', 0, 1.49, d / 2 - .04).material = mat('#fff3d6', { emissive: '#fff3d6', emissiveIntensity: .6 }); } },
