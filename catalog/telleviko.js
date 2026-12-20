@@ -5,6 +5,10 @@ import * as THREE from '../engine/three.js';
 import { mat, shade, WHITE, CHROME } from '../engine/materials.js';
 import { add, box, cyl, legs4 } from '../engine/geometry.js';
 import { CAT, ctx } from './furniture.js';
+// a vertical fade, white at the top to nothing at the bottom, for light washing down a surface
+let _glow; const glowTex = () => { if (_glow) return _glow; const c = document.createElement('canvas'); c.width = 4; c.height = 128; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 128);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 4, 128);
+  _glow = new THREE.CanvasTexture(c); _glow.colorSpace = THREE.SRGBColorSpace; return _glow; };
 
 const TOP = '#d9d2c6', STEEL_ = '#9fa4a6', CERAMIC = mat('#f7f7f4', { roughness: .15 });
 const handle = (g, x, y, z, w = .16) => box(g, w, .012, .02, '#8c8a86', x, y, z);
@@ -46,7 +50,7 @@ Object.assign(CAT, {
     box(g, w, 2.25, d - .02, it.color, 0, 0, -.01); box(g, w - .006, .004, .004, shade(it.color, -.2), 0, 1.2, d / 2); handle(g, w / 2 - .05, 1.0, d / 2, .012).scale.y = 30; handle(g, w / 2 - .05, 1.5, d / 2, .012).scale.y = 30; } },
   // a wall of full-height units, left to right: it.mods = [[kind, width], ...]; pantry, oven (with a microwave over it), fridge2 (double doors)
   tallwall: { name: 'Tall units', grp: 'Kitchen', w: 2.7, d: .6, h: 2.25, col: '#d8cbb8', build(g, w, d, it) {
-    const F = it.color, line = shade(F, -.2), z = d / 2, T = 2.25, GL = '#16181a';
+    const F = it.color, line = shade(F, -.2), z = d / 2, T = (ctx.H || 2.6) - .005, GL = '#16181a';   // to the ceiling
     box(g, w, .1, d - .06, '#3a3836', 0, 0, -.03); box(g, w, T - .1, d - .02, F, 0, .1, -.01);
     const door = (x, wd, y0, y1) => { box(g, wd - .006, y1 - y0 - .006, .004, F, x, y0 + .003, z); box(g, wd, .004, .006, line, x, y1, z); };
     const vbar = (x, y, len) => { const h = handle(g, x, y, z + .005, .012); h.scale.y = len / .04; };
@@ -58,8 +62,16 @@ Object.assign(CAT, {
       if (kind === 'fridge2') { box(g, .004, T - .1, .006, line, x, .1, z); door(x - wd / 4, wd / 2, .1, T); door(x + wd / 4, wd / 2, .1, T); vbar(x - .04, 1.15, .7); vbar(x + .04, 1.15, .7); }
       box(g, .004, T - .1, .006, line, x0 + wd, .1, z); x0 += wd; } } },
   uppers: { name: 'Wall cabinets', grp: 'Kitchen', w: 2.4, d: .35, h: 2.25, pass: true, col: '#d8cbb8', build(g, w, d, it) {
-    box(g, w, .72, d, it.color, 0, 1.5, 0); const n = Math.max(1, Math.round(w / .6)); for (let i = 1; i < n; i++) box(g, .004, .7, .004, shade(it.color, -.2), -w / 2 + i * w / n, 1.51, d / 2);
-    box(g, w - .02, .01, .02, '#fff6e0', 0, 1.49, d / 2 - .04).material = mat('#fff3d6', { emissive: '#fff3d6', emissiveIntensity: .6 }); } },
+    // from 1.5 m to the ceiling: a row of tall doors and a row of short ones over them
+    const top = (ctx.H || 2.6) - .005, ln = shade(it.color, -.2), split = Math.min(top - .3, 2.22);
+    box(g, w, top - 1.5, d, it.color, 0, 1.5, 0); box(g, w, .004, .004, ln, 0, split, d / 2);
+    const n = Math.max(1, Math.round(w / .6)); for (let i = 1; i < n; i++) box(g, .004, top - 1.51, .004, ln, -w / 2 + i * w / n, 1.51, d / 2);
+    box(g, w - .02, .01, .02, '#fff6e0', 0, 1.49, d / 2 - .04).material = mat('#fff3d6', { emissive: '#fff3d6', emissiveIntensity: .6 });
+    // the strip's light: a warm wash down the wall behind the worktop and a pool on the worktop, brightest at the strip
+    const wash = (W, H, x, y, z, rx) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: glowTex(), color: '#ffd9a0', transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false }));
+      m.position.set(x, y, z); m.rotation.x = rx; m.renderOrder = 2; g.add(m); return m; };
+    wash(w - .04, .56, 0, 1.2, -d / 2 + .003, 0);
+    const pool = wash(w - .04, .6, 0, .932, -d / 2 + .3, -Math.PI / 2); pool.material = pool.material.clone(); pool.material.opacity = .3; } },
   // the cupboards face the cook (+z), the overhang on the back (-z) is for stools; it.hob = the hob's centre along x
   island: { name: 'Kitchen island', grp: 'Kitchen', w: 2.0, d: .8, h: .92, col: '#d8cbb8', build(g, w, d, it) {
     const cd = d - .25, cz = d / 2 - cd / 2; box(g, w - .1, .1, cd - .06, '#3a3836', 0, 0, cz - .03); box(g, w - .1, .78, cd, it.color, 0, .1, cz); box(g, w, .04, d, TOP, 0, .88, 0);
