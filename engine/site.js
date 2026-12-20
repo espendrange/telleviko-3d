@@ -12,6 +12,7 @@ import { mat, surfMat } from './materials.js';
 import { rng } from './util.js';
 import { trees } from './trees.js';
 import { tellevikoBlocks } from './blocks.js';
+import { garden } from './garden.js';
 
 const AREA_COL = { grass: '#7fac45', play: '#a99b7a', wood: '#3d6330', scrub: '#62853f', wet: '#728f58', water: '#2a5a78', sand: '#cdc3a7', rock: '#8f8d86', pitch: '#5f9550',
   trackfield: '#a95e47', paved: '#8e8c88', paved2: '#a3a09a', farm: '#a9ad79' };
@@ -220,7 +221,7 @@ export function buildSite(scene, stage, url, { coarse = false } = {}) {
     if (Rv) hills(Rv, { hole: holeF });
     const farSea = new THREE.Mesh(new THREE.PlaneGeometry(2 * (Rv || Rf).half, 2 * (Rv || Rf).half), mat('#2a5878', { roughness: .25 })); farSea.rotation.x = -Math.PI / 2; farSea.position.set(cen[0], -F.floor + .1, -cen[1]); skyLocal.add(farSea);
     stage.setBackdrop(sky, { fogNear: 900, fogFar: 32000 });
-    local.add(buildings(site, u), tellevikoBlocks(site, u));
+    local.add(buildings(site, u), tellevikoBlocks(site, u), garden(site));
     const tr = trees(site, b64); local.add(tr); root.userData.trees = [tr];
     // the block is in the model's frame already; one copy per cut height, made when first asked for
     const cuts = new Map(); let shown = null;

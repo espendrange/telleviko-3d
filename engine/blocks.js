@@ -25,7 +25,7 @@ function cladMat(color, u, storey) {
     float band = (1. - smoothstep(.0, .045 + aa.y, f.y)) * step(.5, vF.z);
     float hh = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.56, .55, .52), band);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .13, .09), box - pane);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.16, .14, .12), box - pane);
     diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.05, .06, .07), vec3(.2, .24, .27), hh), pane);
     roughnessFactor = mix(roughnessFactor, .08, pane);
     lit = pane * step(.62, hh) * uNight; }`)

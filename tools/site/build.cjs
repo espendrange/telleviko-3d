@@ -32,7 +32,7 @@ const cOf = P => [P.reduce((a, p) => a + p[0], 0) / P.length, P.reduce((a, p) =>
 const HOUSES = { 1: [4, -1], 2: [-29, 32], 3: [-47, 15], 4: [-49, -20], 5: [-50, 57], 6: [-90, 29], 7: [-110, 63], 8: [-82, 81], 9: [-111, 94] };   // outline centroids; the square at (-27,-3) is not a house
 const FLOORS = { 1: 4, 2: 4, 3: 3, 4: 3, 5: 5, 6: 3, 7: 3, 8: 3, 9: 3 };
 // cladding as in the renders (green and brown wood panels); sedum roofs on houses 2, 3, 4 and 6 (the prospectus)
-const CLAD = { 1: '#8a6b55', 2: '#7d9a83', 3: '#8a6b55', 4: '#6f8b73', 5: '#9b7a5f', 6: '#7b6150', 7: '#86a08a', 8: '#8d6c56', 9: '#7d9a83' }, SEDUM = { 2: 1, 3: 1, 4: 1, 6: 1 };
+const CLAD = { 1: '#b39373', 2: '#b39373', 3: '#8a6b55', 4: '#6f8b73', 5: '#9b7a5f', 6: '#7b6150', 7: '#86a08a', 8: '#8d6c56', 9: '#7d9a83' }, SEDUM = { 2: 1, 3: 1, 4: 1, 6: 1 };
 const blocks = PINK.map(P => { const c = cOf(P); let best = null; for (const [h, q] of Object.entries(HOUSES)) { const d = Math.hypot(c[0] - q[0], c[1] - q[1]); if (!best || d < best.d) best = { h: +h, d }; } return { P, c, house: best.d < 6 ? best.h : 0 }; });
 const HOME = blocks.find(b => b.house === 2); if (!HOME) throw new Error('no outline for H2');
 const inBlock = (e, n) => inPoly([e, n], HOME.P);
@@ -172,6 +172,32 @@ const TR = []; { const half = 700, n = 2 * half, chm = new Float32Array(n * n), 
 console.log('trees', TR.length / 4);
 
 /* ---- horizon from the terrace: highest angle per degree of azimuth (surface model near, terrain far) */
+/* ---- the grounds round the blocks, as the developer's render: lawn with round shrubs and clumps of ornamental grass,
+   low hedges along the buildings, a few young trees. Inside the site, clear of the blocks and the roads. */
+const GARDEN = { s: [], g: [], h: [] };
+{ let seed = 113; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const decP = a => { const o = []; let e = 0, n = 0; for (let i = 0; i < a.length; i += 2) { e += a[i] / 10; n += a[i + 1] / 10; o.push([e, n]); } return o; };
+  const segD = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
+  const roads = R.map(r => ({ w: r.w / 20, P: decP(r.p) })), outl = blocks.map(b => b.P);
+  const clear = (p, m) => { for (const P of outl) { if (inPoly(p, P)) return false; for (let i = 0; i < P.length; i++) if (segD(p, P[i], P[(i + 1) % P.length]) < m) return false; }
+    for (const r of roads) for (let i = 0; i < r.P.length - 1; i++) if (segD(p, r.P[i], r.P[i + 1]) < r.w + 1.2) return false; return true; };
+  const hx = hull.map(p => p[0]), hn = hull.map(p => p[1]), pick = () => [Math.min(...hx) + rnd() * (Math.max(...hx) - Math.min(...hx)), Math.min(...hn) + rnd() * (Math.max(...hn) - Math.min(...hn))];
+  const y = p => dm(ground(...p) - FLOOR);
+  for (let i = 0, k = 0; i < 6000 && k < 420; i++) { const p = pick(); if (!inSite(...p) || !clear(p, 2.2)) continue; k++;
+    if (rnd() < .55) { // a bed: a shrub with grass clumps round it
+      GARDEN.s.push(dm(p[0]), dm(p[1]), y(p), dm(.5 + rnd() * .8));
+      for (let j = 0, m = 1 + Math.floor(rnd() * 3); j < m; j++) { const a = rnd() * 6.28, q = [p[0] + Math.cos(a) * (1 + rnd()), p[1] + Math.sin(a) * (1 + rnd())]; if (clear(q, 1.5)) GARDEN.g.push(dm(q[0]), dm(q[1]), y(q), dm(.35 + rnd() * .3)); } }
+    else if (rnd() < .93) GARDEN.g.push(dm(p[0]), dm(p[1]), y(p), dm(.35 + rnd() * .35));
+    else if (!(() => { for (let i = 0; i < TR.length; i += 4) if (Math.hypot(TR[i] / 10 - p[0], TR[i + 1] / 10 - p[1]) < 5) return true; return false; })()) TR.push(dm(p[0]), dm(p[1]), y(p), dm(5 + rnd() * 3)); }
+  // hedges along about half the block walls, 1.3 m out
+  for (const P of outl) { const c = P.reduce((a, q) => [a[0] + q[0] / P.length, a[1] + q[1] / P.length], [0, 0]);
+    for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 4 || rnd() < .45) continue;
+      let nx = (b[1] - a[1]) / L, nz = -(b[0] - a[0]) / L; const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if ((m[0] - c[0]) * nx + (m[1] - c[1]) * nz < 0) { nx = -nx; nz = -nz; }
+      const p0 = [a[0] + (b[0] - a[0]) * .15 + nx * 1.3, a[1] + (b[1] - a[1]) * .15 + nz * 1.3], p1 = [a[0] + (b[0] - a[0]) * .85 + nx * 1.3, a[1] + (b[1] - a[1]) * .85 + nz * 1.3];
+      if (!clear(p0, .9) || !clear(p1, .9) || !inSite(...p0)) continue;
+      GARDEN.h.push(dm(p0[0]), dm(p0[1]), dm(p1[0]), dm(p1[1]), y(p0), y(p1)); } }
+  console.log('garden: shrubs', GARDEN.s.length / 4, 'grass', GARDEN.g.length / 4, 'hedges', GARDEN.h.length / 6); }
+
 const HZ = []; { const [oe, on] = toWorld(...TERRACE), h0 = FLOOR + 1.6;
   for (let az = 0; az < 360; az++) { const a = az * Math.PI / 180, de = Math.sin(a), dn = Math.cos(a); let best = -2;
     for (let r = 15; r < 47600; r += 1 + r * .012) { const e = oe + de * r, n = on + dn * r; if (inBlock(e, n)) continue;
@@ -184,7 +210,7 @@ const site = { v: 1, attribution: 'Terrain, surface and building outlines © Kar
   frame: { north: NORTH, origin: O, floor: FLOOR, centre: CEN.map(v => Math.round(v * 100) / 100), storey: STOREY },
   // H2's own outline in the model's frame (drawing metres) and the ground under it, for the floors below the flat
   home: { outline: HOME.P.map(p => toModel(...p).map(v => Math.round(v * 100) / 100)), ground: Math.round((Math.min(...HOME.P.map(p => ground(...p))) - FLOOR) * 100) / 100 },
-  rings: RINGS, cover: COVER, block: BLOCK, buildings: B, telleviko: TB, roads: R, areas: A, rail: RAIL,
+  rings: RINGS, cover: COVER, block: BLOCK, buildings: B, telleviko: TB, garden: GARDEN, roads: R, areas: A, rail: RAIL,
   trees: Buffer.from(Int16Array.from(TR).buffer).toString('base64'), horizon: HZ };
 const json = JSON.stringify(site); fs.writeFileSync(path.join(OUT, 'site', 'site.json'), json);
 console.log('site.json', (json.length / 1024).toFixed(0), 'KB', COVER.map(c => c.file + ' ' + (fs.statSync(path.join(OUT, c.file)).size / 1024).toFixed(0) + 'KB').join(', '));
