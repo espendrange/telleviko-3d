@@ -58,7 +58,7 @@ export function createTapWalk({ scene, B, inside, targets, player }) {
   const ring = new THREE.Mesh(new THREE.RingGeometry(.17, .23, 40), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .85, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.visible = false; ring.renderOrder = 2; scene.add(ring);
   const rc = new THREE.Raycaster(), v2 = new THREE.Vector2();
-  let path = null, best = Infinity, since = 0, t = 0, why = '';
+  let path = null, best = Infinity, since = 0, t = 0, why = '', looking = false;   // looking: you look around yourself, the walk no longer turns you
 
   // the raycaster tests hidden objects too: the cut-away walls of the overview are still there in Walk mode
   const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
@@ -88,10 +88,12 @@ export function createTapWalk({ scene, B, inside, targets, player }) {
       const here = player.room || B.roomAt(player.x, player.z), there = B.roomAt(...p); if (!here || !there) { why = 'no room'; return false; }
       if (Math.hypot(p[0] - player.x, p[1] - player.z) < .35) { why = 'here'; return false; }
       const via = route(player.x, player.z, ...p); if (!via || !via.length) { why = `no way ${here.id} > ${there.id}`; return false; } why = `${here.id} > ${there.id} in ${via.length}`;
-      path = via; best = Infinity; since = 0;
+      path = via; looking = false; best = Infinity; since = 0;
       ring.position.set(p[0], (there.kind === 'out' ? -.03 : 0) + .012, p[1]); ring.visible = true; return true;
     },
     stop() { path = null; ring.visible = false; },
+    // a drag to look during a walk: keep walking, leave the view to you
+    look() { if (path) looking = true; },
     // the way to go this frame as a unit vector [x, z], or null when there is nowhere to go; turns the player
     step(dt) {
       t += dt; if (ring.visible) ring.material.opacity = .55 + .3 * Math.sin(t * 5);
@@ -100,11 +102,12 @@ export function createTapWalk({ scene, B, inside, targets, player }) {
       while (d < (path.length > 1 ? .2 : .12)) { path.shift(); if (!path.length) { this.stop(); return null; } [tx, tz] = path[0]; dx = tx - player.x; dz = tz - player.z; d = Math.hypot(dx, dz); best = Infinity; since = 0; }
       // no closer for a second: something stands in the way, so stop rather than push at it
       if (d < best - .05) { best = d; since = 0; } else if ((since += dt) > 1) { this.stop(); return null; }
-      const want = Math.atan2(-dx, -dz); let a = want - player.yaw; a = Math.atan2(Math.sin(a), Math.cos(a));
-      player.yaw += Math.sign(a) * Math.min(Math.abs(a), dt * 3);
-      player.pitch += (-.08 - player.pitch) * Math.min(1, dt * 2);
-      // slow down for the last half metre, and while still turning to face the way
-      const ease = Math.min(1, d / .5 + .25) * Math.max(.25, Math.cos(Math.min(Math.abs(a), 1.4)));
+      // slow down for the last half metre; while the walk turns you, also until you face the way
+      let ease = Math.min(1, d / .5 + .25);
+      if (!looking) { const want = Math.atan2(-dx, -dz); let a = want - player.yaw; a = Math.atan2(Math.sin(a), Math.cos(a));
+        player.yaw += Math.sign(a) * Math.min(Math.abs(a), dt * 3);
+        player.pitch += (-.08 - player.pitch) * Math.min(1, dt * 2);
+        ease *= Math.max(.25, Math.cos(Math.min(Math.abs(a), 1.4))); }
       return [dx / d * ease, dz / d * ease];
     },
   };

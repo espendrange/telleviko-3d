@@ -134,7 +134,7 @@ addEventListener('mousemove', e => { if (mode !== 'walk' || document.pointerLock
 canvas.addEventListener('pointerdown', e => { if (mode !== 'walk' || document.pointerLockElement === canvas) return; const s = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now() };
   if (!touch.look) { touch.look = s; canvas.setPointerCapture(e.pointerId); } });
 canvas.addEventListener('pointermove', e => { if (mode !== 'walk') return;
-  if (touch.look && e.pointerId === touch.look.id && Math.hypot(e.clientX - touch.look.x0, e.clientY - touch.look.y0) > 10) tapWalk.stop();   // a drag to look takes over from a tapped walk
+  if (touch.look && e.pointerId === touch.look.id && Math.hypot(e.clientX - touch.look.x0, e.clientY - touch.look.y0) > 10) tapWalk.look();   // look around while a tapped walk goes on
   if (touch.look && e.pointerId === touch.look.id) { player.yaw += (e.clientX - touch.look.x) * .004; player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch + (e.clientY - touch.look.y) * .004)); touch.look.x = e.clientX; touch.look.y = e.clientY; }
 });
 // hold to walk forward, the way you look; let go to stop
@@ -146,7 +146,7 @@ canvas.addEventListener('pointerup', endTouch); canvas.addEventListener('pointer
 
 /* modes and places */
 const HINT = { overview: coarse ? 'One finger: turn · pinch: zoom · two fingers: move' : 'Drag to orbit · scroll to zoom · right-drag to pan', plan: coarse ? 'One finger: move · pinch: zoom' : 'Drag to pan · scroll to zoom · the drawing\'s orientation: the terrace faces the fjord',
-  walk: coarse ? 'Tap where you want to go · drag to look around · or hold the button to walk' : 'Click to look around · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> faster · <kbd>Esc</kbd> release the mouse' };
+  walk: coarse ? 'Tap where you want to go, and look around on the way · or hold the button to walk' : 'Click to look around · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> faster · <kbd>Esc</kbd> release the mouse' };
 function setMode(m) { if (m === mode) return; if (mode === 'walk' && document.pointerLockElement) document.exitPointerLock(); mode = m;
   cam = m === 'plan' ? ortho : m === 'walk' ? eye : persp; cP.enabled = m === 'overview'; cO.enabled = m === 'plan';
   ['Over', 'Plan', 'Walk'].forEach(k => $('m' + k).classList.toggle('on', m === (k === 'Over' ? 'overview' : k.toLowerCase())));
