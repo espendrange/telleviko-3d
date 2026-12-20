@@ -38,6 +38,7 @@ export function buildFlat(scene, geo, extra) {
   // the bathrooms are tiled to the ceiling; every other room is painted
   const paint = {}, wetWall = surfMat('paleo'); for (const r of rooms) if (indoor(r)) paint[r.id] = r.kind === 'wet' ? wetWall : paintMat(WHITE);
   const facade = surfMat('clad', FACADE), cap = mat('#77756f'), reveal = paintMat(WHITE), glassM = GLASS;
+  const inside = new Set([reveal, ...Object.values(paint), ...rooms.filter(indoor).map(r => floorMats[FLOOR[r.kind] || 'oak'])]);   // lit as rooms, see stage.lightInside
   const matList = [facade, cap, reveal, ...rooms.filter(indoor).map(r => paint[r.id])], matIx = new Map(matList.map((m, i) => [m, i]));
   // each side triangle goes to the room 12 cm in front of it (or the facade); tops and bottoms are caps
   const groupsOf = matList.map(() => []), glassGeos = [], e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), n = new THREE.Vector3();
@@ -116,7 +117,7 @@ export function buildFlat(scene, geo, extra) {
         cuts.sort((p, q) => p[0] - q[0]); let s0 = 0; const runs = []; for (const [c0, c1] of cuts) { if (c0 > s0) runs.push([s0, Math.min(c0, L)]); s0 = Math.max(s0, c1); } if (s0 < L) runs.push([s0, L]);
         for (const [u0, u1] of runs) { if (u1 - u0 < .04) continue; const g = new THREE.BoxGeometry(u1 - u0, .07, .012); const um = (u0 + u1) / 2;
           Q.setFromAxisAngle(Y, -Math.atan2(d[1], d[0])); M.compose(new THREE.Vector3(ax + d[0] * um + nn[0] * .006, .035, az + d[1] * um + nn[1] * .006), Q, new THREE.Vector3(1, 1, 1)); g.applyMatrix4(M); parts.push(g); } } }
-    if (parts.length) { const me = new THREE.Mesh(THREE.mergeGeometries(parts), skM); me.receiveShadow = true; walls.add(me); } }
+    inside.add(skM); if (parts.length) { const me = new THREE.Mesh(THREE.mergeGeometries(parts), skM); me.receiveShadow = true; walls.add(me); } }
 
   /* ceilings, seen only from inside; the roof and the parts of the building around the flat */
   const ceiling = new THREE.Group(); ceiling.visible = false; scene.add(ceiling);
@@ -148,7 +149,8 @@ export function buildFlat(scene, geo, extra) {
   SEG.push(...leafSegs);
   if (extra.balcony) { const P = extra.balcony.poly; for (let i = 0; i < P.length - 1; i++) SEG.push([...P[i], ...P[i + 1]]); }
 
-  return { rooms, roomAt, floors, walls, ceiling, ceilPaint, paint, facade, SEG, daylight: daylight(geo, rooms, roomAt) };
+  for (const m of [...Object.values(ceilPaint), lampM, rimM, leafM, frontM, steelM, mat('#ecebe6'), sillM]) inside.add(m);
+  return { rooms, roomAt, floors, walls, ceiling, ceilPaint, paint, inside, facade, SEG, daylight: daylight(geo, rooms, roomAt) };
 }
 
 // How much daylight reaches each room, 0 to 1: its glazing to the outside over its floor (15% of the floor reads fully

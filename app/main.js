@@ -28,6 +28,10 @@ for (const it of FURNITURE) { const c = CAT[it.type]; if (!c) { console.warn('no
   if (c.pass || c.flat || c.h < .3) continue;
   const a = -it.rot * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), q = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([lx, lz]) => [it.x + lx * ca + lz * sa, it.z - lx * sa + lz * ca]);
   for (let i = 0; i < 4; i++) B.SEG.push([...q[i], ...q[(i + 1) % 4]]); }
+// what stands indoors is lit as the rooms are, also when you look in from the terrace
+{ const inside = new Set(B.inside); for (const g of furn.children) { const r = B.roomAt(g.position.x, g.position.z); if (!r || r.kind === 'out') continue;
+    g.traverse(o => { if (o.material) for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial) inside.add(m); }); }
+  stage.setInsideMaterials(inside); }
 const FURN_SEGS = B.SEG.splice(WALL_SEGS), furnSegs = on => { B.SEG.length = WALL_SEGS; if (on) B.SEG.push(...FURN_SEGS); };
 let furnished = true; furnSegs(true);
 
