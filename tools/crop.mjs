@@ -3,7 +3,7 @@
 import { chromium } from 'playwright-core';
 import fs from 'fs';
 const [u0, v0, u1, v1, sc = 4] = process.argv.slice(2).map(Number), PX = 76.2;
-const img = 'data:image/jpeg;base64,' + fs.readFileSync(new URL('../refs/h1-401-plan.jpg', import.meta.url)).toString('base64');
+const img = 'data:image/jpeg;base64,' + fs.readFileSync(new URL('../refs/h2-402-plan.jpg', import.meta.url)).toString('base64');
 const b = await chromium.launch({ channel: 'msedge', headless: true }), p = await b.newPage();
 const out = await p.evaluate(async ({ img, u0, v0, u1, v1, sc, PX }) => {
   const im = new Image(); im.src = img; await im.decode();

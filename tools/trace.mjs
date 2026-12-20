@@ -1,13 +1,13 @@
 // Turns the sales drawing into wall polygons. The drawing's walls are solid black, so the walls are its dark pixels with
-// thin strokes (text, furniture, door swings, window lines) taken away. Openings and rooms come from plans/h1-401.js.
-// Output: plans/h1-401.geo.json, in drawing metres (u right, v down, from the image's top-left corner), and
+// thin strokes (text, furniture, door swings, window lines) taken away. Openings and rooms come from plans/h2-402.js.
+// Output: plans/h2-402.geo.json, in drawing metres (u right, v down, from the image's top-left corner), and
 // shots/trace.png, the drawing with what was found drawn over it.
 //   node tools/trace.mjs
 import { chromium } from 'playwright-core';
 import fs from 'fs';
-import { PX, REGION, EXCLUDE, ZONES, OPENINGS, ROOMS, BARRIERS, H } from '../plans/h1-401.js';
+import { PX, REGION, EXCLUDE, ZONES, OPENINGS, ROOMS, BARRIERS, H } from '../plans/h2-402.js';
 
-const root = new URL('../', import.meta.url), img = 'data:image/jpeg;base64,' + fs.readFileSync(new URL('refs/h1-401-plan.jpg', root)).toString('base64');
+const root = new URL('../', import.meta.url), img = 'data:image/jpeg;base64,' + fs.readFileSync(new URL('refs/h2-402-plan.jpg', root)).toString('base64');
 const b = await chromium.launch({ channel: 'msedge', headless: true }), page = await b.newPage();
 const { W, Hh, data } = await page.evaluate(async img => {
   const im = new Image(); im.src = img; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
@@ -103,7 +103,7 @@ for (const r of ROOMS) { const m = new Uint8Array(M.length), st = [Math.floor(r.
   const roof = layers[0].mask.slice(); for (const o of ops) fill(roof, o.quad, 1); ROOMS.forEach((r, i) => { if (r.kind !== 'out' && r.id !== 'shed') { const m = roomMasks[i]; for (let k = 0; k < m.length; k++) if (m[k]) roof[k] = 1; } });
   for (const z of ZONES) for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) if (inPoly([(x + .5) / PX, (y + .5) / PX], z.poly)) roof[y * W + x] = 0;
   out.roof = contours(roof).filter(l => area2(l) < 0).sort((p, q) => area2(p) - area2(q))[0]; }
-fs.writeFileSync(new URL('plans/h1-401.geo.json', root), JSON.stringify(out));
+fs.writeFileSync(new URL('plans/h2-402.geo.json', root), JSON.stringify(out));
 
 /* the check picture: walls red, sills/heads blue, openings green, rooms tinted with measured vs listed area */
 const png = await page.evaluate(async ({ img, out }) => {

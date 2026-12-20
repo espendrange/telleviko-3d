@@ -10,8 +10,8 @@
 <meta name="theme-color" content="#cfd8dd">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
-<title>Telleviko H1-401 in 3D</title>
-<meta name="claude:search" content="A walkable 3D model of the top-floor flat H1-401 at Telleviko in Os, Bjørnafjorden: empty rooms traced from the sales drawing, the roof terrace and balcony, and the real surroundings from Kartverket terrain and OpenStreetMap, with the real sun, so you can stand on the terrace and see the view over the fjord.">
+<title>Telleviko H2-402 in 3D</title>
+<meta name="claude:search" content="A walkable 3D model of the top-floor flat H2-402 at Telleviko in Os, Bjørnafjorden: empty rooms traced from the sales drawing, the roof terrace, and the real surroundings from Kartverket terrain and OpenStreetMap, with the real sun, so you can stand on the terrace and see the view over the fjord.">
 <style>
   :root { --ink: #1f2326; --mute: #6a7075; --line: rgba(31,35,38,.12); --bg: rgba(250,249,246,.92); --acc: #2f6f6a; }
   * { box-sizing: border-box; }
@@ -72,10 +72,10 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="head" class="panel"><h1>Telleviko H1-401</h1><div class="sub">Os, Bjørnafjorden · 162.9 m² · top floor · roof terrace 71.5 m² · balcony 4.5 m². Furnished as drawn. Walls: Jotun Kokos (hallways, living room), Jotun Sand (bedrooms).</div></div>
+<div id="head" class="panel"><h1>Telleviko H2-402</h1><div class="sub">Os, Bjørnafjorden · 103.8 m² · top floor · roof terrace 59.3 m². Furnished as drawn. Walls: Jotun Kokos (hallways, living room), Jotun Sand (bedrooms).</div></div>
 <div id="modes" class="panel"><button id="mOver" class="on">Overview</button><button id="mPlan">Plan</button><button id="mWalk">Walk</button></div>
 <div id="walls" class="panel"><button id="wCut" class="on" title="Walls cut low, to see into the rooms">Cut walls</button><button id="wFull" title="Walls and roof at full height">Full</button><button id="wFurn" class="on" title="Furniture from the sales drawing, or the empty rooms">Furnished</button><button id="wPaint" class="on" title="The wall colours they chose, or the builder's white">Chosen colours</button><button id="wInfo" title="What is known and what is a guess">?</button></div>
-<div id="note" class="panel"><b>How this was made.</b> Walls, windows and rooms are traced from the sales drawing (traced room areas agree with the drawing within 2%). The flat is placed on H1's planned outline in Kartverket's map, so the compass and the sun are right. Terrain, trees and houses around come from Kartverket's laser scan and OpenStreetMap; the other Telleviko blocks are their planned outlines. Furniture stands where the sales drawing draws it, in the colours of the prospectus's interior pictures; the terrace and balcony sets follow its cover. The kitchen is the HTH "glatt beige" the prospectus shows.<br><br><b>Guesses:</b> floor height (about 20 m above the sea), ceiling height (2.7 m; the roof is sloped and the sections are not public), window sill and head heights.</div>
+<div id="note" class="panel"><b>How this was made.</b> Walls, windows and rooms are traced from the sales drawing (traced room areas agree with the drawing within 2%). The flat is placed on H2's planned outline in Kartverket's map (through the drawing's plan of the whole floor), so the compass and the sun are right. Terrain, trees and houses around come from Kartverket's laser scan and OpenStreetMap; the other Telleviko blocks are their planned outlines. Furniture stands where the sales drawing draws it, in the colours of the prospectus's interior pictures; the terrace and balcony sets follow its cover. The kitchen is the HTH "glatt beige" the prospectus shows.<br><br><b>Guesses:</b> floor height (about 20 m above the sea), ceiling height (2.7 m; the roof is sloped and the sections are not public), window sill and head heights.</div>
 <div id="sun" class="panel"><label>Month <input id="month" type="range" min="0" max="11" step="1" value="5"><output id="monthO">Jun</output></label><label>Time <input id="hour" type="range" min="4" max="23.5" step=".25" value="19"><output id="hourO">19:00</output></label></div>
 <div id="hint" class="panel"></div>
 <div id="compass" class="panel" title="North"><svg width="44" height="44" viewBox="-22 -22 44 44"><circle r="20" fill="none" stroke="rgba(0,0,0,.15)"/><path d="M0,-17 L5,0 L0,-3 L-5,0Z" fill="#c0392b"/><path d="M0,17 L5,0 L0,3 L-5,0Z" fill="#9aa0a4"/><text y="-6" text-anchor="middle" font-size="7" font-weight="700" fill="#fff" dy="0">N</text></svg></div>

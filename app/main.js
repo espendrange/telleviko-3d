@@ -1,5 +1,5 @@
-// Telleviko H1-401: the empty flat on its real hillside. Overview (orbit), Plan (from above, oriented like the sales
-// drawing) and Walk (first person). Built by engine/flat.js from plans/h1-401.geo.json (tools/trace.mjs), surroundings
+// Telleviko H2-402: the empty flat on its real hillside. Overview (orbit), Plan (from above, oriented like the sales
+// drawing) and Walk (first person). Built by engine/flat.js from plans/h2-402.geo.json (tools/trace.mjs), surroundings
 // by engine/site.js from site/site.json (tools/site/build.cjs).
 import * as THREE from '../engine/three.js';
 import { createStage } from '../engine/stage.js';
@@ -7,16 +7,17 @@ import { buildSite } from '../engine/site.js';
 import { buildFlat, slab } from '../engine/flat.js';
 import { surfMat, mat } from '../engine/materials.js';
 import { esc } from '../engine/util.js';
-import { SITE, VIEWS, SPAWN, CORE, BALCONY, PAINTS, ROOM_PAINT } from '../plans/h1-401.js';
+import { SITE, VIEWS, SPAWN, BALCONY, LANDING, PAINTS, ROOM_PAINT } from '../plans/h2-402.js';
 import { CAT, ctx } from '../catalog/telleviko.js';
 import '../catalog/real.js';
 import '../catalog/bath.js';   // the bathrooms dressed as the prospectus's page 24
+import '../catalog/terrace.js';
 import { createTapWalk } from './tapwalk.js';
 import { createLamps } from './lamps.js';   // the softer builds replace the block ones
-import { FURNITURE } from '../plans/h1-401-furniture.js';
+import { FURNITURE } from '../plans/h2-402-furniture.js';
 
 const $ = id => document.getElementById(id);
-const geo = await (await fetch('plans/h1-401.geo.json')).json(), H = geo.H;
+const geo = await (await fetch('plans/h2-402.geo.json')).json(), H = geo.H;
 const CEN = { x: 10, z: 13 };
 const canvas = $('c'), stage = createStage(canvas, { site: SITE, center: CEN }), { scene } = stage;
 const land = buildSite(scene, stage, 'site/site.json', { coarse: matchMedia('(pointer:coarse)').matches });
@@ -47,14 +48,16 @@ applyPaint();
 $('wPaint').onclick = () => { painted = !painted; applyPaint(); $('wPaint').classList.toggle('on', painted); $('wPaint').textContent = painted ? 'Chosen colours' : 'White walls'; };
 $('wFurn').onclick = () => { furnished = !furnished; furn.visible = furnished; furnSegs(furnished); $('wFurn').classList.toggle('on', furnished); $('wFurn').textContent = furnished ? 'Furnished' : 'Empty'; stage.invalidate(true); };
 
-/* the rest of H1 round the flat: the stair core, the floors below (the building steps down to the south) */
+/* the rest of H2 round the flat: floors 1-3 under its outline, and the rest of floor 4 (the stair core, the neighbours'
+   flats) from the drawing's 1:500 inset (tools/site/fit.mjs) */
 const below = new THREE.Group(), core = new THREE.Group(); scene.add(below, core);
+const rest = await (await fetch('plans/h2-402.rest.json')).json();
 land.ready.then(() => {
-  const h1 = land.site.h1, clad = B.facade, top = mat('#55595c', { roughness: .9 }), deck = surfMat('concrete', '#9e9a92');
+  const home = land.site.home, clad = B.facade, top = mat('#55595c', { roughness: .9 }), deck = surfMat('concrete', '#9e9a92');
   const add = (g, m) => { const me = new THREE.Mesh(g, m); me.castShadow = me.receiveShadow = true; below.add(me); return me; };
-  add(slab(h1.outline, [], h1.ground - .5, -3.0), [deck, clad]);          // floors 1-2, and floor 3's roof terraces on top
-  add(slab(geo.foot, [], -3.0, -.06), [top, clad]);                       // floor 3 under the flat and its terrace
-  add(slab(CORE, [], -3.0, -.06), [top, clad]); const c = add(slab(CORE, [], 0, H + .7), [top, clad]); below.remove(c); core.add(c);   // stair and lift core
+  add(slab(home.outline, [], home.ground - .5, -.06), [deck, clad]);     // floors 1-3; their roof is floor 4's floor
+  for (const P of rest) { const c = add(slab(P, [], 0, H + .7), [top, clad]); below.remove(c); core.add(c); }
+  add(slab(LANDING, [], H, H + .7), [mat('#f2f0eb'), clad]);              // the landing's ceiling
   stage.invalidate(true);
 }, e => console.warn('site', e));
 

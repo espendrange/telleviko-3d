@@ -6,17 +6,15 @@ const { C, utm, decode, grid, inPoly, area, grayPng } = require('./lib.cjs');
 const { contours, area2 } = require('./contour.cjs');
 const OUT = process.argv[2]; fs.mkdirSync(path.join(OUT, 'site'), { recursive: true });
 
-/* ---- frame: where the flat sits. World = metres east/north of the address point (Tellevikbakken 38, H1). */
-const NORTH = 162.6;                // compass bearing of the drawing's up (fit.cjs: the storey inside H1's FKB outline)
-const O = [17.97, -6.43];           // the drawing's (0,0), metres east/north of the address point
-// Floor 4's floor above sea level. No levels are published: floor 1 meets the ground on the uphill north side (the
-// drawing's thumbnail), where the lidar has about 11.5 m, and there are three storeys of about 3.0 m below.
-const FLOOR = 20.5, STOREY = 3.0;
+/* ---- frame: where the flat sits. World = metres east/north of the address point (Tellevikbakken 38, H1); H2-402 is in H2. */
+const NORTH = 45.3;                 // compass bearing of the drawing's up (fit.mjs: the drawing's floor-4 inset on H2's FKB outline)
+const O = [-20.26, 39.02];          // the drawing's (0,0), metres east/north of the address point
+const STOREY = 3.0;
 const t = NORTH * Math.PI / 180, EX = [Math.sin(t + Math.PI / 2), Math.cos(t + Math.PI / 2)], NZ = [-Math.sin(t), -Math.cos(t)];
 const toWorld = (x, z) => [O[0] + x * EX[0] + z * NZ[0], O[1] + x * EX[1] + z * NZ[1]];
 const toModel = (e, n) => { const de = e - O[0], dn = n - O[1]; return [de * EX[0] + dn * EX[1], de * NZ[0] + dn * NZ[1]]; };
-const CEN = toWorld(10, 13);        // rings and textures centre on the flat
-const TERRACE = [8.0, 3.5];         // where the horizon is measured from: the middle of the roof terrace
+const CEN = toWorld(11.5, 8);       // rings and textures centre on the flat
+const TERRACE = [18.4, 7.0];        // where the horizon is measured from: the middle of the roof terrace
 
 const dtm1 = grid('dtm_1m.tif', 800, 1), dom1 = grid('dom_1m.tif', 800, 1), dtm2 = grid('dtm_2m.tif', 1500, 2), dom2 = grid('dom_2m.tif', 1500, 2);
 const dtm5 = grid('dtm_mid.tif', 1500, 5), dtm50 = grid('dtm_far.tif', 15000, 50), dtm200 = grid('dtm_vfar.tif', 48000, 200);
@@ -30,14 +28,18 @@ const pinkM = new Uint8Array(fk.W * fk.H); for (let i = 0; i < pinkM.length; i++
 const pxToWorld = ([x, y]) => [fk.x0 + x / fk.S - C.E, fk.y1 - y / fk.S - C.N];
 const PINK = contours(pinkM, fk.W, fk.H, 1.2).filter(l => area2(l) < 0 && -area2(l) / fk.S / fk.S > 20).map(l => l.map(pxToWorld));
 const cOf = P => [P.reduce((a, p) => a + p[0], 0) / P.length, P.reduce((a, p) => a + p[1], 0) / P.length];
-// which block is which: the drawing's locator sketch, north up (H9 top left ... H4 bottom); H1 holds the address point
+// which block is which: the drawing's locator sketch, north up (H9 top left ... H4 bottom)
 const HOUSES = { 1: [4, -1], 2: [-29, 32], 3: [-47, 15], 4: [-49, -20], 5: [-50, 57], 6: [-90, 29], 7: [-110, 63], 8: [-82, 81], 9: [-111, 94] };   // outline centroids; the square at (-27,-3) is not a house
 const FLOORS = { 1: 4, 2: 4, 3: 3, 4: 3, 5: 5, 6: 3, 7: 3, 8: 3, 9: 3 };
 // cladding as in the renders (green and brown wood panels); sedum roofs on houses 2, 3, 4 and 6 (the prospectus)
-const CLAD = { 2: '#7d9a83', 3: '#8a6b55', 4: '#6f8b73', 5: '#9b7a5f', 6: '#7b6150', 7: '#86a08a', 8: '#8d6c56', 9: '#7d9a83' }, SEDUM = { 2: 1, 3: 1, 4: 1, 6: 1 };
+const CLAD = { 1: '#8a6b55', 2: '#7d9a83', 3: '#8a6b55', 4: '#6f8b73', 5: '#9b7a5f', 6: '#7b6150', 7: '#86a08a', 8: '#8d6c56', 9: '#7d9a83' }, SEDUM = { 2: 1, 3: 1, 4: 1, 6: 1 };
 const blocks = PINK.map(P => { const c = cOf(P); let best = null; for (const [h, q] of Object.entries(HOUSES)) { const d = Math.hypot(c[0] - q[0], c[1] - q[1]); if (!best || d < best.d) best = { h: +h, d }; } return { P, c, house: best.d < 6 ? best.h : 0 }; });
-const H1 = blocks.find(b => inPoly([0, 0], b.P)); if (!H1) throw new Error('no outline at the address');
-const inBlock = (e, n) => inPoly([e, n], H1.P);
+const HOME = blocks.find(b => b.house === 2); if (!HOME) throw new Error('no outline for H2');
+const inBlock = (e, n) => inPoly([e, n], HOME.P);
+// Floor 4's floor above sea level. No levels are published: as for the other blocks, floor 1 meets the ground on the
+// uphill side (the outline's 80th percentile of the lidar ground) and there are three storeys of about 3.0 m below.
+const FLOOR = (() => { const gs = HOME.P.map(p => ground(...p)).sort((x, y) => x - y); return Math.round((gs[Math.floor(gs.length * .8)] + 3 * STOREY) * 10) / 10; })();
+console.log('H2: ground', HOME.P.map(p => ground(...p)).sort((x, y) => x - y).filter((v, i, a) => i % Math.ceil(a.length / 6) === 0).map(v => v.toFixed(1)).join(' '), '-> floor 4 at', FLOOR);
 console.log('telleviko', blocks.map(b => 'H' + b.house + '@' + b.c.map(v => v.toFixed(0)).join(',')).join(' '));
 // the site as a whole: the blocks' hull and a margin; inside it the old canopy is gone and the ground is laid as lawn
 const hull = (() => { const pts = blocks.flatMap(b => b.P).sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
@@ -99,7 +101,7 @@ for (const e of osm) { const tg = e.tags || {};
     const rs = join(rings(e)).filter(r => r.pts.length > 3); if (!rs.length) continue; if (e.type === 'way' && !e.geometry) continue;
     A.push({ k: kind, r: rs.map(r => enc(r.pts)) }); } }
 // the other Telleviko blocks: flat roofs at their storeys above the ground on their uphill side
-for (const b of blocks) { if (b === H1) continue; const gs = b.P.map(p => ground(...p)).sort((x, y) => x - y), g0 = gs[0], gHi = gs[Math.floor(gs.length * .8)];
+for (const b of blocks) { if (b === HOME) continue; const gs = b.P.map(p => ground(...p)).sort((x, y) => x - y), g0 = gs[0], gHi = gs[Math.floor(gs.length * .8)];
   B.push({ p: enc(b.P), b: dm(g0 - .5 - FLOOR), t: dm(gHi + (b.house ? FLOORS[b.house] : 1) * STOREY + .5 - FLOOR), c: CLAD[b.house] || '#8f8578', rc: SEDUM[b.house] ? '#8d8a52' : '#3e3f41' }); }
 // big areas first, so small ones paint over them
 const aOf = a => Math.abs(area((() => { const o = []; let e = 0, n = 0; for (let i = 0; i < a.r[0].length; i += 2) { e += a.r[0][i]; n += a.r[0][i + 1]; o.push([e, n]); } return o; })()));
@@ -172,8 +174,8 @@ console.log('horizon south', HZ[180] / 10, 'sw', HZ[225] / 10, 'max', Math.max(.
 
 const site = { v: 1, attribution: 'Terrain, surface and building outlines © Kartverket; map data © OpenStreetMap contributors (ODbL)',
   frame: { north: NORTH, origin: O, floor: FLOOR, centre: CEN.map(v => Math.round(v * 100) / 100), storey: STOREY },
-  // H1's own outline in the model's frame (drawing metres) and the ground under it, for the floors below the flat
-  h1: { outline: H1.P.map(p => toModel(...p).map(v => Math.round(v * 100) / 100)), ground: Math.round((Math.min(...H1.P.map(p => ground(...p))) - FLOOR) * 100) / 100 },
+  // H2's own outline in the model's frame (drawing metres) and the ground under it, for the floors below the flat
+  home: { outline: HOME.P.map(p => toModel(...p).map(v => Math.round(v * 100) / 100)), ground: Math.round((Math.min(...HOME.P.map(p => ground(...p))) - FLOOR) * 100) / 100 },
   rings: RINGS, cover: COVER, block: BLOCK, buildings: B, roads: R, areas: A, rail: RAIL,
   trees: Buffer.from(Int16Array.from(TR).buffer).toString('base64'), horizon: HZ };
 const json = JSON.stringify(site); fs.writeFileSync(path.join(OUT, 'site', 'site.json'), json);

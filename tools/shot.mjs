@@ -22,7 +22,7 @@ p.on('response', r => { if (r.status() >= 400) errors.push('http ' + r.status() 
 await p.goto(url); await p.waitForFunction(() => window.Telleviko, null, { timeout: 60000 }); await p.evaluate(() => window.Telleviko.ready);
 await p.evaluate(({ month, hour }) => window.Telleviko.setTime(month, hour), opt);
 fs.mkdirSync(path.join(root, 'shots'), { recursive: true });
-const VIEW_IDS = (await import('../plans/h1-401.js')).VIEWS.map(v => v.id);
+const VIEW_IDS = (await import('../plans/h2-402.js')).VIEWS.map(v => v.id);
 const shots = want.length ? want : ['overview', 'plan', ...VIEW_IDS];
 for (const s of shots) {
   if (s === 'overview') await p.evaluate(() => { window.Telleviko.walls(false); window.Telleviko.overview(26, 24, -12); });

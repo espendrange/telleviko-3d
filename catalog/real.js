@@ -1,4 +1,4 @@
-// Softer, more lifelike builds for the pieces H1-401 uses, replacing the block versions of furniture.js and
+// Softer, more lifelike builds for the pieces the flat uses, replacing the block versions of furniture.js and
 // telleviko.js: rounded upholstery with a woven fabric, cushions that sit on a frame, made beds, a curved toilet bowl,
 // leafy plants. Only build() changes; sizes, colours and flags stay with the catalogue entries.
 // Same rules: build(g, w, d, it) stands on y = 0, the front faces +z.
