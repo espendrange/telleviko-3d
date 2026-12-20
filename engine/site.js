@@ -14,7 +14,7 @@ import { trees } from './trees.js';
 import { tellevikoBlocks } from './blocks.js';
 import { garden } from './garden.js';
 
-const AREA_COL = { grass: '#7fac45', play: '#a99b7a', wood: '#3d6330', scrub: '#62853f', wet: '#728f58', water: '#2a5a78', sand: '#cdc3a7', rock: '#8f8d86', pitch: '#5f9550',
+const AREA_COL = { grass: '#6b9443', play: '#a99b7a', wood: '#3d6330', scrub: '#62853f', wet: '#728f58', water: '#2a5a78', sand: '#cdc3a7', rock: '#8f8d86', pitch: '#5f9550',
   trackfield: '#a95e47', paved: '#8e8c88', paved2: '#a3a09a', farm: '#a9ad79' };
 const COVER_COL = ['#7ea24c', '#5e8640', '#3c5f30', '#2a5a78'];   // open, low growth, trees, sea: a west-coast summer, lush
 const ROAD_COL = ['#5f6165', '#6c6e72', '#8f8c86', '#a99d84', '#94918a'], RAIL = '#7d7469';
@@ -110,7 +110,7 @@ async function paint(site, cov, half, cen, S, detail) {
   const path = pts => { g.moveTo(X(pts[0][0]), Y(pts[0][1])); for (let i = 1; i < pts.length; i++) g.lineTo(X(pts[i][0]), Y(pts[i][1])); };
   const near = pts => pts.some(([e, n]) => Math.abs(e - cen[0]) < half * 1.05 && Math.abs(n - cen[1]) < half * 1.05);
   for (const a of site.areas) { const col = AREA_COL[a.k]; if (!col) continue; const rs = a.r.map(dec); if (!near(rs[0])) continue;
-    g.beginPath(); for (const r of rs) { path(r); g.closePath(); } g.globalAlpha = a.k === 'wood' || a.k === 'scrub' ? .55 : .9; g.fillStyle = col; g.fill('evenodd'); }
+    g.beginPath(); for (const r of rs) { path(r); g.closePath(); } g.globalAlpha = a.k === 'wood' || a.k === 'scrub' ? .55 : .9; g.fillStyle = col; g.filter = a.k === 'grass' ? `blur(${Math.max(1, 1.5 * k)}px)` : 'none'; g.fill('evenodd'); g.filter = 'none'; }   // lawns fade into the land round them
   g.globalAlpha = 1; g.lineCap = g.lineJoin = 'round';
   const roads = site.roads.map(r => ({ ...r, pts: dec(r.p) })).filter(r => near(r.pts));
   if (detail) for (const r of roads) if (r.k < 2) { g.strokeStyle = '#8e8a82'; g.lineWidth = (r.w / 10 + .6) * k; g.beginPath(); path(r.pts); g.stroke(); }   // kerbs
