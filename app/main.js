@@ -9,6 +9,7 @@ import { surfMat, mat } from '../engine/materials.js';
 import { esc } from '../engine/util.js';
 import { SITE, VIEWS, SPAWN, CORE, BALCONY, PAINTS, ROOM_PAINT } from '../plans/h1-401.js';
 import { CAT, ctx } from '../catalog/telleviko.js';
+import '../catalog/real.js';   // the softer builds replace the block ones
 import { FURNITURE } from '../plans/h1-401-furniture.js';
 
 const $ = id => document.getElementById(id);
