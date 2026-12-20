@@ -68,18 +68,29 @@ export function buildFlat(scene, geo, extra) {
   const frameM = mat(FRAME, { roughness: .55 }), railM = mat(RAIL, { roughness: .5 }), sillM = mat(SILL), panes = new THREE.Group(); walls.add(panes);
   const along = (o, s, k, y) => { const d = [(o.b[0] - o.a[0]) / o.w, (o.b[1] - o.a[1]) / o.w], nn = [-d[1], d[0]]; return new THREE.Vector3(o.a[0] + d[0] * s + nn[0] * k, y, o.a[1] + d[1] * s + nn[1] * k); };
   const bar = (o, s0, s1, y0, y1, th, m, k = 0) => { const me = new THREE.Mesh(new THREE.BoxGeometry(s1 - s0, y1 - y0, th), m); const c = along(o, (s0 + s1) / 2, k, (y0 + y1) / 2); me.position.copy(c); me.rotation.y = -Math.atan2(o.b[1] - o.a[1], o.b[0] - o.a[0]); me.castShadow = m !== GLASS; me.receiveShadow = true; panes.add(me); return me; };
+  // which side of an opening is outdoors: +1 if the room 15 cm out along its normal is not indoors
+  const outSide = o => { const p = along(o, o.w / 2, o.t / 2 + .15, 0); return indoor(roomAt(p.x, p.z)) ? -1 : 1; };
+  // openings side by side in one wall leave a strip of wall too thin to trace: put it back, painted inside, clad outside
+  for (const o of geo.openings) for (const q of geo.openings) { if (o === q || !['win', 'slide'].includes(o.kind) || !['win', 'slide'].includes(q.kind)) continue;
+    const d = [(o.b[0] - o.a[0]) / o.w, (o.b[1] - o.a[1]) / o.w], par = p => (p[0] - o.a[0]) * d[0] + (p[1] - o.a[1]) * d[1], off = p => (p[0] - o.a[0]) * -d[1] + (p[1] - o.a[1]) * d[0];
+    if (Math.abs(off(q.a)) > .05 || Math.abs(off(q.b)) > .05) continue; const s0 = o.w, s1 = Math.min(par(q.a), par(q.b)); if (s1 <= s0 || s1 - s0 > .35) continue;
+    const so = outSide(o), inR = roomAt(...(() => { const p = along(o, o.w / 2, -so * (o.t / 2 + .15), 0); return [p.x, p.z]; })()), inM = (inR && paint[inR.id]) || reveal;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(s1 - s0 + .02, H + .45, o.t), [reveal, reveal, reveal, reveal, so > 0 ? facade : inM, so > 0 ? inM : facade]);
+    m.position.copy(along(o, (s0 + s1) / 2, 0, (H + .45) / 2)); m.rotation.y = -Math.atan2(o.b[1] - o.a[1], o.b[0] - o.a[0]); m.castShadow = m.receiveShadow = true; walls.add(m); }
   for (const o of geo.openings) {
+    const ko = ['win', 'slide'].includes(o.kind) ? outSide(o) * (o.t / 2 - (o.kind === 'slide' ? .14 : .08)) : 0;   // set near the outer face, the deep reveal inside
     if (o.kind === 'slide') {
       // drawn half open, so the way out shows: the fixed pane at the a end, the moving one parked behind it
-      const f = .085, y1 = o.head, h = o.w / 2 + .03;
-      for (const k of [0, .06]) { bar(o, 0, h, f, y1 - f, .02, GLASS, k); bar(o, 0, f, 0, y1, .05, frameM, k); bar(o, h - f, h, 0, y1, .05, frameM, k); bar(o, 0, h, y1 - f, y1, .05, frameM, k); bar(o, 0, h, 0, f, .05, frameM, k); }
+      const f = .065, y1 = o.head, h = o.w / 2 + .03;
+      for (const k of [ko, ko - Math.sign(ko) * .06]) { bar(o, 0, h, f, y1 - f, .02, GLASS, k); bar(o, 0, f, 0, y1, .05, frameM, k); bar(o, h - f, h, 0, y1, .05, frameM, k); bar(o, 0, h, y1 - f, y1, .05, frameM, k); bar(o, 0, h, 0, f, .05, frameM, k); }
       bar(o, 0, o.w, 0, .02, o.t * .8, frameM); bar(o, 0, o.w, y1 - .02, y1, o.t * .8, frameM);   // threshold and head track
     } else if (o.kind === 'win') {
-      const f = .085, y0 = o.sill, y1 = o.head, nv = Math.max(1, Math.round(o.w / (o.kind === 'slide' ? 1.2 : 1.0)));
-      bar(o, 0, o.w, y0 + f, y1 - f, .02, GLASS);
-      bar(o, 0, o.w, y0, y0 + f, .07, frameM); bar(o, 0, o.w, y1 - f, y1, .07, frameM); bar(o, 0, f, y0, y1, .07, frameM); bar(o, o.w - f, o.w, y0, y1, .07, frameM);
-      for (let i = 1; i < nv; i++) { const sv = o.w * i / nv; bar(o, sv - .03, sv + .03, y0, y1, .07, frameM); }
-      if (y0 > .05) for (const side of [-1, 1]) { const r = roomAt(...(() => { const p = along(o, o.w / 2, side * (o.t / 2 + .15), 0); return [p.x, p.z]; })()); if (indoor(r)) bar(o, -.03, o.w + .03, y0 - .02, y0, o.t / 2 - .01, sillM, side * o.t / 4); }
+      const f = .06, y0 = o.sill, y1 = o.head, nv = Math.max(1, Math.round(o.w / 1.0)), k = ko;
+      bar(o, 0, o.w, y0 + f, y1 - f, .02, GLASS, k);
+      bar(o, 0, o.w, y0, y0 + f, .07, frameM, k); bar(o, 0, o.w, y1 - f, y1, .07, frameM, k); bar(o, 0, f, y0, y1, .07, frameM, k); bar(o, o.w - f, o.w, y0, y1, .07, frameM, k);
+      for (let i = 1; i < nv; i++) { const sv = o.w * i / nv; bar(o, sv - .025, sv + .025, y0, y1, .07, frameM, k); }
+      // the sill inside, from the frame to the room
+      if (y0 > .05) { const si = -Math.sign(ko), dep = o.t - .1; bar(o, -.03, o.w + .03, y0 - .02, y0, dep + .03, sillM, si * (o.t / 2 - dep / 2 + .02)); }
     } else {
       // interior doors: a light lining round the opening
       const lin = mat('#ecebe6'), t = o.t + .004;   // 2 mm proud of the wall: a deeper step shows as a ragged line in the ambient occlusion

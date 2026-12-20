@@ -65,6 +65,17 @@ Object.assign(CAT, {
     const cd = d - .25, cz = d / 2 - cd / 2; box(g, w - .1, .1, cd - .06, '#3a3836', 0, 0, cz - .03); box(g, w - .1, .78, cd, it.color, 0, .1, cz); box(g, w, .04, d, TOP, 0, .88, 0);
     const n = 3; for (let i = 0; i < n; i++) { const x = -(w - .1) / 2 + (w - .1) * (i + .5) / n; box(g, (w - .1) / n - .006, .76, .004, it.color, x, .11, d / 2 + .002); handle(g, x, .8, d / 2 + .01); }
     if (it.hob !== undefined) { box(g, .58, .006, .5, '#141414', it.hob, .92, .1); for (const [a, b] of [[-.14, -.11], [.14, -.11], [-.14, .11], [.14, .11]]) add(g, new THREE.TorusGeometry(.08, .004, 6, 24), '#3a3a3a', it.hob + a, .925, .1 + b).rotation.x = Math.PI / 2; } } },
+  // a big island: cupboards on both long sides (+z the cook's, -z the far side with a wine cooler at it.wine along x),
+  // the top running on past the cupboards at the +x end by it.over for stools; it.hob = the hob's centre along x
+  island2: { name: 'Kitchen island, both sides', grp: 'Kitchen', w: 2.2, d: 1.0, h: .92, col: '#d8cbb8', build(g, w, d, it) {
+    const F = it.color, ov = it.over || 0, cw = w - ov, cx = -w / 2 + cw / 2;
+    box(g, cw - .1, .1, d - .12, '#3a3836', cx, 0, 0); box(g, cw, .78, d - .04, F, cx, .1, 0); box(g, w, .04, d, TOP, 0, .88, 0);
+    const side = (s, n, wine) => { for (let i = 0; i < n; i++) { const x = cx - cw / 2 + cw * (i + .5) / n, z = s * (d / 2 - .019);
+      if (i === wine) { box(g, cw / n - .03, .7, .008, '#1b1d1f', x, .14, z - s * .25); box(g, cw / n - .03, .7, .008, '#2a2e30', x, .14, z).material = mat('#2a2e30', { transparent: true, opacity: .35, roughness: .05 }); for (let r = 0; r < 5; r++) for (let b = 0; b < 4; b++) cyl(g, .035, .035, .02, ['#4a1820', '#2d3a1c', '#5a1c24'][(r + b) % 3], x - .15 + b * .1, .22 + r * .13, z - s * .04, 8).rotation.x = Math.PI / 2;
+        box(g, .02, .5, .02, '#9a9da0', x + s * (cw / n / 2 - .06), .3, z + s * .02); continue; }
+      box(g, cw / n - .006, .76, .004, F, x, .11, z + s * .004); handle(g, x, .8, s * (d / 2 - .01)).rotation.y = s > 0 ? 0 : Math.PI; } };
+    side(1, 3, -1); side(-1, 3, it.wine ?? -1);
+    if (it.hob !== undefined) { box(g, .58, .006, .5, '#141414', it.hob, .92, .1); for (const [a, b] of [[-.14, -.11], [.14, -.11], [-.14, .11], [.14, .11]]) add(g, new THREE.TorusGeometry(.08, .004, 6, 24), '#3a3a3a', it.hob + a, .925, .1 + b).rotation.x = Math.PI / 2; } } },
   hood: { name: 'Ceiling extractor', grp: 'Kitchen', w: .9, d: .5, h: 2.7, pass: true, flat: true, col: '#d8cbb8', build(g, w, d, it) { box(g, w, .08, d, it.color, 0, (ctx.H || 2.7) - .09, 0); } },
 
   toilet: { name: 'Wall-hung toilet', grp: 'Bath', w: .38, d: .55, h: .42, col: '#f7f7f4', build(g, w, d, it) {

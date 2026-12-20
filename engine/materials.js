@@ -23,7 +23,7 @@ export function shade(c, l) {
 
 export const OAK = '#c9a57a', BLACK = '#262626', WHITE = '#f2f1ec', STEEL = '#b9c0c4';
 // clear glass: neutral, and only a faint sky reflection, so a room seen through it keeps its own colours
-export const GLASS = new THREE.MeshPhysicalMaterial({ color: lin('#f4f6f6'), transparent: true, opacity: .06, roughness: .03, metalness: 0, reflectivity: .2, envMapIntensity: .35, clearcoat: 0, depthWrite: false, side: THREE.DoubleSide });
+export const GLASS = new THREE.MeshPhysicalMaterial({ color: lin('#f4f6f6'), transparent: true, opacity: .12, roughness: .02, metalness: 0, reflectivity: .5, envMapIntensity: .9, clearcoat: 0, depthWrite: false, side: THREE.DoubleSide });
 export const CHROME = new THREE.MeshStandardMaterial({ color: lin('#e2e5e8'), metalness: .9, roughness: .22 });
 export const MIRROR = new THREE.MeshStandardMaterial({ color: lin('#dfe8ec'), metalness: 1, roughness: .05 });
 // something that glows: lamp shades, LED strips, screens. Strength is relative to the lamp being on.

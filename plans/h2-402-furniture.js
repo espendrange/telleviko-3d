@@ -40,16 +40,16 @@ export const FURNITURE = [
   P('plant', 10.75, 14.0, 0, { w: .55, d: .55, color: '#c9b9a0' }),
 
   /* kitchen: the north wall full-height units (pantry, oven tower, double fridge, pantry) from the worktop's corner;
-     the sink run on the west wall with wall cabinets over it; the hob on the island, stools on its east side */
+     the sink run on the west wall with wall cabinets over it; the big island with cupboards both sides and a wine cooler toward the dining table, the hob on it, two stools at its south end */
   P('counter', 10.01, 5.13, 0, { w: .6, d: .6, color: KITCHEN }),
   P('tallwall', 11.665, 5.13, 0, { w: 2.71, d: .6, color: KITCHEN, mods: [['pantry', .6], ['oven', .6], ['fridge2', .91], ['pantry', .6]] }),
   P('uppers', 9.885, 6.695, 270, { w: 3.73, d: .35, color: KITCHEN }),
   P('counter', 10.01, 7.0, 270, { w: 3.13, d: .6, color: KITCHEN, sink: -.39 }),
-  P('island', 11.78, 7.09, 90, { w: 1.2, d: .8, color: KITCHEN, hob: 0 }),
-  P('hood', 11.78, 7.09, 90, { color: KITCHEN }),
-  P('barstool', 12.55, 6.8, 90, { color: '#5a3a24' }),
-  P('barstool', 12.55, 7.4, 90, { color: '#5a3a24' }),
-  P('globes', 11.78, 7.09, 90, { w: .9, n: 2, color: '#f3e7d0' }),
+  P('island2', 11.83, 7.6, 90, { w: 2.2, d: 1.0, over: .35, color: KITCHEN, hob: -.175, wine: 2 }),
+  P('hood', 11.83, 7.425, 90, { color: KITCHEN }),
+  P('barstool', 11.6, 8.97, 180, { color: '#5a3a24' }),
+  P('barstool', 12.06, 8.97, 180, { color: '#5a3a24' }),
+  P('globes', 11.83, 7.6, 90, { w: 1.3, n: 2, color: '#f3e7d0' }),
 
   /* dining by the glazing to the terrace: a walnut table for eight, dark blue upholstered chairs pushed in, none at the ends */
   P('dining', table.x, table.z, table.rot, { w: table.w, d: table.d, color: WALNUT }),
