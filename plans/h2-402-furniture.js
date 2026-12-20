@@ -44,6 +44,7 @@ export const FURNITURE = [
   P('counter', 10.01, 5.13, 0, { w: .6, d: .6, color: KITCHEN }),
   P('tallwall', 11.665, 5.13, 0, { w: 2.71, d: .6, color: KITCHEN, mods: [['pantry', .6], ['oven', .6], ['fridge2', .91], ['pantry', .6]] }),
   P('uppers', 9.885, 6.695, 270, { w: 3.73, d: .35, color: KITCHEN }),
+  P('uppers', 10.185, 5.005, 0, { w: .25, d: .35, color: KITCHEN }),   // the corner, closing the run up to the tall units
   P('counter', 10.01, 7.0, 270, { w: 3.13, d: .6, color: KITCHEN, sink: -.39 }),
   P('island2', 11.83, 7.6, 90, { w: 2.2, d: 1.0, color: KITCHEN, hob: 0, wine: 2 }),
   P('hood', 11.83, 7.6, 90, { color: KITCHEN }),
