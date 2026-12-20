@@ -89,10 +89,21 @@ export const FURNITURE = [
   P('toilet', 11.17, 15.83, 0),
   P('bathtub', 12.46, 16.4, 344.3, { w: .82, d: 1.7 }),
   P('vanity', 10.35, 17.6, 167.3, { w: .8, d: .45 }),
+  /* dressed as page 24: green towels and robe, soaps and a candle on the basin, a trailing plant, rattan, black fittings */
+  P('towels', 11.1, 17.6, 167.3),
+  P('robe', 11.8, 17.38, 167.3),
+  P('soaps', 10.14, 17.78, 167.3, { y: .87 }),
+  P('plantshelf', 9.98, 15.62, 0),
+  P('basket', 11.75, 15.8, 0),
+  P('brush', 10.85, 15.6, 0),
   /* en-suite (5.2 m²): shower in the north-west corner, toilet beside it, vanity on the south wall */
   P('shower', 10.87, 20.3, 350, { w: .9, d: .9 }),
   P('toilet', 11.83, 20.02, 350),
   P('vanity', 12.35, 22.0, 171, { w: .7, d: .45 }),
+  P('robe', 10.86, 21.45, 256),
+  P('towels', 10.99, 22.12, 256),
+  P('soaps', 12.17, 22.16, 171, { y: .87 }),
+  P('brush', 12.12, 19.88, 350),
 
   /* roof terrace: a lounge set looking at the fjord, a table for four by the living room */
   P('outsofa', 4.6, 4.45, 180, { w: 2.1, d: .85, color: '#8f8a82' }),

@@ -31,9 +31,11 @@ export function createLamps({ scene, stage, B, furn, H }) {
     const r = B.roomAt(at.x, at.z); if (!r) continue;
     emitters.push({ id: g.uuid, x: at.x, y: at.y, z: at.z, lm: GAIN * spec.lm * (g.userData.type === 'globes' ? n : 1), k: spec.k, kind: 'point', room: r.id });
   }
-  B.downlights.forEach((d, i) => emitters.push({ id: 'down' + i, ...d, ...DOWN, lm: GAIN * DOWN.lm, kind: 'spot' }));
+  const wet = new Set(B.rooms.filter(r => r.kind === 'wet').map(r => r.id));   // a bathroom is lit for washing and make-up: twice the hall's
+  B.downlights.forEach((d, i) => emitters.push({ id: 'down' + i, ...d, ...DOWN, lm: GAIN * DOWN.lm * (wet.has(d.room) ? 2 : 1), kind: 'spot' }));
   glows.set(B.downlightM, B.downlightM.emissiveIntensity);
-  for (const e of emitters) e.full = e.lm;
+  // a room's own daylight (its floor of .5 is light borrowed through a door): a windowless bathroom's lamps are its only light
+  for (const e of emitters) { e.full = e.lm; e.sun = Math.max(0, Math.min(1, ((B.daylight[e.room] ?? 1) - .5) / .5)); }
   pool.setEmitters(emitters);
 
   const ceilings = [B.ceilM, ...Object.values(B.ceilPaint)];
@@ -44,7 +46,7 @@ export function createLamps({ scene, stage, B, furn, H }) {
     setDay(day) {
       // by day the eye is adapted to daylight: lamps are a warm accent, not the light of the room. Their output and the
       // white point both move less than a camera's would, or a 2700 K bulb would wash a sunny room orange.
-      pool.setWhite(2850 + 1300 * day); for (const e of emitters) e.lm = e.full * (1 - .6 * day); pool.at = null;
+      pool.setWhite(2850 + 1300 * day); for (const e of emitters) e.lm = e.full * (1 - .6 * day * e.sun); pool.at = null;
       const on = true; if (on !== pool.on) pool.setOn(on);   // always on: the rooms read lived-in, by day too
       for (const [m, k] of glows) m.emissiveIntensity = on ? k * (2.2 - 1.2 * day) : 0;
       for (const m of ceilings) m.emissiveIntensity = CEIL_GLOW * day;

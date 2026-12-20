@@ -10,6 +10,7 @@ import { esc } from '../engine/util.js';
 import { SITE, VIEWS, SPAWN, CORE, BALCONY, PAINTS, ROOM_PAINT } from '../plans/h1-401.js';
 import { CAT, ctx } from '../catalog/telleviko.js';
 import '../catalog/real.js';
+import '../catalog/bath.js';   // the bathrooms dressed as the prospectus's page 24
 import { createTapWalk } from './tapwalk.js';
 import { createLamps } from './lamps.js';   // the softer builds replace the block ones
 import { FURNITURE } from '../plans/h1-401-furniture.js';

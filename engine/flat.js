@@ -133,7 +133,7 @@ export function buildFlat(scene, geo, extra) {
   // each ceiling is painted with its room's walls (main.js sets the colour with the paint); tiled rooms get the tile's beige
   const ceilPaint = {};
   for (const r of rooms) { if (!indoor(r)) continue; const g = new THREE.ShapeGeometry(shapeOf(r.poly)); g.rotateX(-Math.PI / 2);
-    const m = ceilPaint[r.id] = ceilM.clone(); if (r.kind === 'wet') { m.color.set('#ddd6ca'); m.emissive.set('#ddd6ca'); } const me = new THREE.Mesh(g, m); me.position.y = H - .002; me.receiveShadow = true; me.castShadow = true; ceiling.add(me); }
+    const m = ceilPaint[r.id] = ceilM.clone(); if (r.kind === 'wet') { m.color.set('#f3f1ec'); m.emissive.set('#f3f1ec'); } const me = new THREE.Mesh(g, m); me.position.y = H - .002; me.receiveShadow = true; me.castShadow = true; ceiling.add(me); }
   const roof = new THREE.Mesh(slab(geo.roof, [], H, H + .45), [mat(ROOF, { roughness: .9 }), facade]); roof.castShadow = roof.receiveShadow = true; ceiling.add(roof);
   const shed = geo.rooms.find(r => r.id === 'shed'); if (shed && shed.poly) { const m = new THREE.Mesh(slab(shed.poly.map(p => [p[0], p[1]]), [], 2.3, 2.4), mat(ROOF)); m.castShadow = true; walls.add(m); }
 
