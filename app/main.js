@@ -56,8 +56,8 @@ land.ready.then(() => {
   const home = land.site.home, clad = B.facade, top = mat('#55595c', { roughness: .9 }), deck = surfMat('concrete', '#9e9a92');
   const add = (g, m) => { const me = new THREE.Mesh(g, m); me.castShadow = me.receiveShadow = true; below.add(me); return me; };
   add(slab(home.outline, [], home.ground - .5, -.06), [deck, clad]);     // floors 1-3; their roof is floor 4's floor
-  for (const P of rest) { const c = add(slab(P, [], 0, H + .7), [top, clad]); below.remove(c); core.add(c); }
-  add(slab(LANDING, [], H, H + .7), [mat('#f2f0eb'), clad]);              // the landing's ceiling
+  for (const P of rest) { const c = add(slab(P, [], 0, H + 1.15), [mat('#7f8a4c', { roughness: 1 }), clad]); below.remove(c); core.add(c); }
+  add(slab(LANDING, [], H, H + 1.15), [mat('#f2f0eb'), clad]);              // the landing's ceiling
   stage.invalidate(true);
 }, e => console.warn('site', e));
 

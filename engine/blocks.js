@@ -24,8 +24,8 @@ function cladMat(color, u, storey) {
     box *= on * fade; pane *= on * fade;
     float band = (1. - smoothstep(.0, .045 + aa.y, f.y)) * step(.5, vF.z);
     float hh = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.56, .55, .52), band);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.16, .14, .12), box - pane);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.56, .55, .52), band * 0.);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.24, .11, .08), box - pane);
     diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.05, .06, .07), vec3(.2, .24, .27), hh), pane);
     roughnessFactor = mix(roughnessFactor, .08, pane);
     lit = pane * step(.62, hh) * uNight; }`)
@@ -63,7 +63,7 @@ export function tellevikoBlocks(site, u) {
           for (const [q0, q1] of [[p(-W, D), p(W, D)], [p(-W, .02), p(-W, D)], [p(W, .02), p(W, D)]]) { run(parts.glass, q0, q1, .02, y + .2, 1.0, .03); run(parts.rail, q0, q1, .05, y + 1.2, .05, .03); } } } } };
 
   for (const t of site.telleviko || []) {
-    const P = dec(t.p), base = t.b / 10, f1 = t.f1 / 10, c = t.c || '#8f8578';
+    const P = dec(t.p), base = t.b / 10, f1 = t.f1 / 10, c = '#cdb7a0';   // the same taupe fibre-cement panels on every block (the renders)
     if (t.foot) {   // H1: floors 1-2 on the outline, floor 3 under the top floor's outline, floor 4 set back with its terrace
       const foot = dec(t.foot), roof = dec(t.roof), core = dec(t.core), bal = dec(t.balcony), f3 = f1 + 2 * S, f4 = f1 + 3 * S;
       prism(P, base, f3, c, f1); cap(P, f3, flats.deck); railing(P, f3, (a, b) => inPoly([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], foot));

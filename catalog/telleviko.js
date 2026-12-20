@@ -10,7 +10,7 @@ let _glow; const glowTex = () => { if (_glow) return _glow; const c = document.c
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 4, 128);
   _glow = new THREE.CanvasTexture(c); _glow.colorSpace = THREE.SRGBColorSpace; return _glow; };
 
-const TOP = '#d9d2c6', STEEL_ = '#9fa4a6', CERAMIC = mat('#f7f7f4', { roughness: .15 });
+const TOP = '#8d8b86', TOPM = mat('#8d8b86', { roughness: .32 }), STEEL_ = '#9fa4a6', CERAMIC = mat('#f7f7f4', { roughness: .15 });
 const handle = (g, x, y, z, w = .16) => box(g, w, .012, .02, '#8c8a86', x, y, z);
 const glass = () => new THREE.MeshPhysicalMaterial({ color: '#eef4f5', transparent: true, opacity: .18, roughness: .05 });
 
@@ -42,10 +42,10 @@ Object.assign(CAT, {
     const back = add(g, new THREE.BoxGeometry(w - .01, .46, .07), F, 0, .77, -d / 2 + .035); back.rotation.x = -.06; } },
   // kitchen base run: it.hob, it.sink = their centres along the run (local x), it.dw = the dishwasher's
   counter: { name: 'Kitchen base units', grp: 'Kitchen', w: 2.4, d: .6, h: .92, col: '#d8cbb8', build(g, w, d, it) {
-    const F = it.color; box(g, w, .1, d - .06, '#3a3836', 0, 0, -.03); box(g, w, .78, d - .02, F, 0, .1, -.01); box(g, w + .01, .03, d + .01, TOP, 0, .89, 0);
+    const F = it.color; box(g, w, .1, d - .06, '#3a3836', 0, 0, -.03); box(g, w, .78, d - .02, F, 0, .1, -.01); box(g, w + .01, .03, d + .01, TOP, 0, .89, 0).material = TOPM;
     const n = Math.max(1, Math.round(w / .6)); for (let i = 0; i < n; i++) { const x = -w / 2 + w * (i + .5) / n; box(g, w / n - .006, .76, .004, F, x, .11, d / 2 - .01); handle(g, x, .82, d / 2); }
     if (it.hob !== undefined) { box(g, .58, .006, .5, '#141414', it.hob, .92, 0); for (const [a, b] of [[-.14, -.11], [.14, -.11], [-.14, .11], [.14, .11]]) add(g, new THREE.TorusGeometry(.08, .004, 6, 24), '#3a3a3a', it.hob + a, .925, b).rotation.x = Math.PI / 2; }
-    if (it.sink !== undefined) { box(g, .5, .006, .4, '#7d8083', it.sink, .918, -.02); cyl(g, .012, .012, .3, CHROME, it.sink, .92, -d / 2 + .08, 10); box(g, .02, .02, .2, CHROME, it.sink, 1.2, -d / 2 + .17); } } },
+    if (it.sink !== undefined) { box(g, .5, .006, .4, '#1f1f20', it.sink, .918, -.02).material = mat('#1f1f20', { roughness: .55 }); cyl(g, .012, .012, .3, CHROME, it.sink, .92, -d / 2 + .08, 10); box(g, .02, .02, .2, CHROME, it.sink, 1.2, -d / 2 + .17); } } },
   tallunit: { name: 'Fridge column', grp: 'Kitchen', w: .6, d: .6, h: 2.25, col: '#d8cbb8', build(g, w, d, it) {
     box(g, w, 2.25, d - .02, it.color, 0, 0, -.01); box(g, w - .006, .004, .004, shade(it.color, -.2), 0, 1.2, d / 2); handle(g, w / 2 - .05, 1.0, d / 2, .012).scale.y = 30; handle(g, w / 2 - .05, 1.5, d / 2, .012).scale.y = 30; } },
   // a wall of full-height units, left to right: it.mods = [[kind, width], ...]; pantry, oven (with a microwave over it), fridge2 (double doors)
@@ -74,14 +74,14 @@ Object.assign(CAT, {
     const pool = wash(w - .04, .6, 0, .932, -d / 2 + .3, -Math.PI / 2); pool.material = pool.material.clone(); pool.material.opacity = .3; } },
   // the cupboards face the cook (+z), the overhang on the back (-z) is for stools; it.hob = the hob's centre along x
   island: { name: 'Kitchen island', grp: 'Kitchen', w: 2.0, d: .8, h: .92, col: '#d8cbb8', build(g, w, d, it) {
-    const cd = d - .25, cz = d / 2 - cd / 2; box(g, w - .1, .1, cd - .06, '#3a3836', 0, 0, cz - .03); box(g, w - .1, .78, cd, it.color, 0, .1, cz); box(g, w, .04, d, TOP, 0, .88, 0);
+    const cd = d - .25, cz = d / 2 - cd / 2; box(g, w - .1, .1, cd - .06, '#3a3836', 0, 0, cz - .03); box(g, w - .1, .78, cd, it.color, 0, .1, cz); box(g, w, .04, d, TOP, 0, .88, 0).material = TOPM;
     const n = 3; for (let i = 0; i < n; i++) { const x = -(w - .1) / 2 + (w - .1) * (i + .5) / n; box(g, (w - .1) / n - .006, .76, .004, it.color, x, .11, d / 2 + .002); handle(g, x, .8, d / 2 + .01); }
     if (it.hob !== undefined) { box(g, .58, .006, .5, '#141414', it.hob, .92, .1); for (const [a, b] of [[-.14, -.11], [.14, -.11], [-.14, .11], [.14, .11]]) add(g, new THREE.TorusGeometry(.08, .004, 6, 24), '#3a3a3a', it.hob + a, .925, .1 + b).rotation.x = Math.PI / 2; } } },
   // a big island: cupboards on both long sides (+z the cook's, -z the far side with a wine cooler at it.wine along x),
   // the top running on past the cupboards at the +x end by it.over for stools; it.hob = the hob's centre along x
   island2: { name: 'Kitchen island, both sides', grp: 'Kitchen', w: 2.2, d: 1.0, h: .92, col: '#d8cbb8', build(g, w, d, it) {
     const F = it.color, ov = it.over || 0, cw = w - ov, cx = -w / 2 + cw / 2;
-    box(g, cw - .1, .1, d - .12, '#3a3836', cx, 0, 0); box(g, cw, .78, d - .04, F, cx, .1, 0); box(g, w, .04, d, TOP, 0, .88, 0);
+    box(g, cw - .1, .1, d - .12, '#3a3836', cx, 0, 0); box(g, cw, .78, d - .04, F, cx, .1, 0); box(g, w, .04, d, TOP, 0, .88, 0).material = TOPM;
     const side = (s, n, wine) => { for (let i = 0; i < n; i++) { const x = cx - cw / 2 + cw * (i + .5) / n, z = s * (d / 2 - .019);
       if (i === wine) { box(g, cw / n - .03, .7, .008, '#1b1d1f', x, .14, z - s * .25); box(g, cw / n - .03, .7, .008, '#2a2e30', x, .14, z).material = mat('#2a2e30', { transparent: true, opacity: .35, roughness: .05 }); for (let r = 0; r < 5; r++) for (let b = 0; b < 4; b++) cyl(g, .035, .035, .02, ['#4a1820', '#2d3a1c', '#5a1c24'][(r + b) % 3], x - .15 + b * .1, .22 + r * .13, z - s * .04, 8).rotation.x = Math.PI / 2;
         box(g, .02, .5, .02, '#9a9da0', x + s * (cw / n / 2 - .06), .3, z + s * .02); continue; }

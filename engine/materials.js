@@ -96,7 +96,17 @@ export const SURF = {
       for (let k = 0; k < 160; k++) { const x = i * t + 2 + R() * (t - 4), y = j * t + 2 + R() * (t - 4), r = 20 + R() * 70; c.fillStyle = `hsla(36,16%,${R() < .5 ? 72 : 82}%,${.012 + R() * .02})`; c.beginPath(); c.arc(x, y, Math.min(r, x - i * t - 2, i * t + t - 2 - x, y - j * t - 2, j * t + t - 2 - y), 0, 7); c.fill(); } }
     grain(c, S, R, 5); } },
   carpet: { m: 1, S: 512, rough: .97, bump: .006, draw(c, S, R) { c.fillStyle = '#b8b2a6'; c.fillRect(0, 0, S, S); grain(c, S, R, 40); } },
-  clad: { m: 3, S: 512, rough: .85, bump: .03, draw(c, S, R) { const n = 24, w = S / n; for (let i = 0; i < n; i++) { c.fillStyle = `hsl(${28 + R() * 6},${24 + R() * 10}%,${52 + R() * 12}%)`; c.fillRect(i * w, 0, w, S); c.fillStyle = 'rgba(40,25,10,.5)'; c.fillRect(i * w, 0, 2, S); } grain(c, S, R, 18); } },
+  // narrow vertical planks, the cladding round the roof terraces in the renders
+  planks: { m: 3, S: 512, rough: .8, bump: .025, draw(c, S, R) { const n = 30, w = S / n; for (let i = 0; i < n; i++) { c.fillStyle = `hsl(${26 + R() * 5},${14 + R() * 8}%,${70 + R() * 10}%)`; c.fillRect(i * w, 0, w, S); c.fillStyle = 'rgba(40,28,20,.45)'; c.fillRect(i * w, 0, 1.5, S); } grain(c, S, R, 12); } },
+  // fibre-cement panels as the Telleviko renders: 0.6 m wide, 1.2-3 m tall, staggered, thin dark joints, a mottled concrete-like face
+  clad: { m: 4.8, S: 1024, rough: .8, bump: .02, draw(c, S, R) { const cols = 8, w = S / cols, px = S / 4.8;
+    c.fillStyle = '#d9d2ca'; c.fillRect(0, 0, S, S);
+    for (let i = 0; i < cols; i++) { let y = R() * S; const y0 = y; do { const h = (1.2 + R() * 1.8) * px, ye = Math.min(y + h, y0 + S); const l = 76 + R() * 9;
+        c.fillStyle = `hsl(${26 + R() * 6},${10 + R() * 6}%,${l}%)`; for (const o of [0, -S]) c.fillRect(i * w, y + o, w, ye - y);
+        for (let k = 0; k < 14; k++) { c.fillStyle = `hsla(30,10%,${R() < .5 ? 60 : 92}%,${.04 + R() * .05})`; const bx = i * w + R() * w, by = y + R() * (ye - y), r = 8 + R() * 30; for (const o of [0, -S]) { c.beginPath(); c.ellipse(bx, by + o, r * 1.6, r, 0, 0, 7); c.fill(); } }
+        c.fillStyle = 'rgba(45,35,28,.45)'; for (const o of [0, -S]) c.fillRect(i * w, ye - 1 + o, w, 2); y = ye; } while (y < y0 + S - 1);
+      c.fillStyle = 'rgba(45,35,28,.45)'; c.fillRect(i * w, 0, 2, S); }
+    grain(c, S, R, 10); } },
   concrete: { m: 2.5, S: 256, rough: .9, bump: .006, draw(c, S, R) { c.fillStyle = '#b4b2ac'; c.fillRect(0, 0, S, S); grain(c, S, R, 22); } },
   // painted plaster: almost white noise, used as a faint relief so walls aren't perfectly flat CG
   plaster: { m: 1.5, S: 256, rough: .9, bump: .004, draw(c, S, R) { c.fillStyle = '#ffffff'; c.fillRect(0, 0, S, S); grain(c, S, R, 14); } },
