@@ -128,7 +128,10 @@ export function buildFlat(scene, geo, extra) {
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x = x0 + (x1 - x0) * (i + .5) / nx, z = z0 + (z1 - z0) * (j + .5) / nz;
       if (!inPoly([x, z], r.poly) || [[.4, 0], [-.4, 0], [0, .4], [0, -.4]].some(([dx, dz]) => !inPoly([x + dx, z + dz], r.poly))) continue;
       const a = new THREE.Mesh(rimG, rimM), b = new THREE.Mesh(lampG, lampM); a.position.set(x, H - .004, z); b.position.set(x, H - .006, z); ceiling.add(a, b); } }
-  for (const r of rooms) { if (!indoor(r)) continue; const g = new THREE.ShapeGeometry(shapeOf(r.poly)); g.rotateX(-Math.PI / 2); const me = new THREE.Mesh(g, ceilM); me.position.y = H - .002; me.receiveShadow = true; me.castShadow = true; ceiling.add(me); }
+  // each ceiling is painted with its room's walls (main.js sets the colour with the paint); tiled rooms get the tile's beige
+  const ceilPaint = {};
+  for (const r of rooms) { if (!indoor(r)) continue; const g = new THREE.ShapeGeometry(shapeOf(r.poly)); g.rotateX(-Math.PI / 2);
+    const m = ceilPaint[r.id] = ceilM.clone(); if (r.kind === 'wet') { m.color.set('#ddd6ca'); m.emissive.set('#ddd6ca'); } const me = new THREE.Mesh(g, m); me.position.y = H - .002; me.receiveShadow = true; me.castShadow = true; ceiling.add(me); }
   const roof = new THREE.Mesh(slab(geo.roof, [], H, H + .45), [mat(ROOF, { roughness: .9 }), facade]); roof.castShadow = roof.receiveShadow = true; ceiling.add(roof);
   const shed = geo.rooms.find(r => r.id === 'shed'); if (shed && shed.poly) { const m = new THREE.Mesh(slab(shed.poly.map(p => [p[0], p[1]]), [], 2.3, 2.4), mat(ROOF)); m.castShadow = true; walls.add(m); }
 
@@ -145,7 +148,7 @@ export function buildFlat(scene, geo, extra) {
   SEG.push(...leafSegs);
   if (extra.balcony) { const P = extra.balcony.poly; for (let i = 0; i < P.length - 1; i++) SEG.push([...P[i], ...P[i + 1]]); }
 
-  return { rooms, roomAt, floors, walls, ceiling, paint, facade, SEG, daylight: daylight(geo, rooms, roomAt) };
+  return { rooms, roomAt, floors, walls, ceiling, ceilPaint, paint, facade, SEG, daylight: daylight(geo, rooms, roomAt) };
 }
 
 // How much daylight reaches each room, 0 to 1: its glazing to the outside over its floor (15% of the floor reads fully
