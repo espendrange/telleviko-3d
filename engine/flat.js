@@ -135,16 +135,24 @@ export function buildFlat(scene, geo, extra) {
   const ceilM = mat(CEIL, { side: THREE.DoubleSide, emissive: CEIL, emissiveIntensity: .32 });   // the light the floor, walls and lamps throw back up: a real white ceiling never reads mid-grey
   const lampM = mat('#ffffff', { emissive: '#fff3dc', emissiveIntensity: 1.6 }), rimM = mat('#dcdcda', { metalness: .6, roughness: .35 }), lampG = new THREE.CylinderGeometry(.045, .045, .006, 20), rimG = new THREE.CylinderGeometry(.055, .055, .004, 20);
   // recessed downlights in the halls, corridor and bathrooms, on a grid kept clear of the walls
+  // the hall, bathrooms and stores have a lowered plasterboard ceiling, 'ca. 220-240 cm' (prospectus p. 36)
+  const ceilY = r => ['hall', 'wet', 'store'].includes(r.kind) ? 2.3 : H;
   const downlights = [];
   for (const r of rooms) { if (!indoor(r) || !['hall', 'wet'].includes(r.kind)) continue; const xs = r.poly.map(p => p[0]), zs = r.poly.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
     const nx = Math.max(1, Math.round((x1 - x0) / 1.5)), nz = Math.max(1, Math.round((z1 - z0) / 1.5));
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x = x0 + (x1 - x0) * (i + .5) / nx, z = z0 + (z1 - z0) * (j + .5) / nz;
       if (!inPoly([x, z], r.poly) || [[.4, 0], [-.4, 0], [0, .4], [0, -.4]].some(([dx, dz]) => !inPoly([x + dx, z + dz], r.poly))) continue;
-      const a = new THREE.Mesh(rimG, rimM), b = new THREE.Mesh(lampG, lampM); a.position.set(x, H - .004, z); b.position.set(x, H - .006, z); ceiling.add(a, b); downlights.push({ x, z, y: H - .01, room: r.id }); } }
+      const a = new THREE.Mesh(rimG, rimM), b = new THREE.Mesh(lampG, lampM); a.position.set(x, ceilY(r) - .004, z); b.position.set(x, ceilY(r) - .006, z); ceiling.add(a, b); downlights.push({ x, z, y: ceilY(r) - .01, room: r.id }); } }
   // each ceiling is painted with its room's walls (main.js sets the colour with the paint); tiled rooms get the tile's beige
   const ceilPaint = {};
-  for (const r of rooms) { if (!indoor(r)) continue; const g = new THREE.ShapeGeometry(shapeOf(r.poly)); g.rotateX(-Math.PI / 2);
-    const m = ceilPaint[r.id] = ceilM.clone(); if (r.kind === 'wet') { m.color.set('#f3f1ec'); m.emissive.set('#f3f1ec'); } const me = new THREE.Mesh(g, m); me.position.y = H - .002; me.receiveShadow = true; me.castShadow = true; ceiling.add(me); }
+  for (const r of rooms) { if (!indoor(r)) continue; // with a strip 4 cm out under every edge, into the walls: the traced room stops a little short of their faces and the roof's dark underside showed
+    const parts = [new THREE.ShapeGeometry(shapeOf(r.poly))], P = r.poly;
+    for (let i = 0; i < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length], L = Math.hypot(bx - ax, bz - az); if (L < .02) continue;
+      const nx = -(bz - az) / L * .04, nz = (bx - ax) / L * .04, ex = (bx - ax) / L * .04, ez = (bz - az) / L * .04, q = new THREE.BufferGeometry();
+      q.setAttribute('position', new THREE.Float32BufferAttribute([ax - ex - nx, -(az - ez - nz), 0, bx + ex - nx, -(bz + ez - nz), 0, bx + ex + nx, -(bz + ez + nz), 0, ax - ex - nx, -(az - ez - nz), 0, bx + ex + nx, -(bz + ez + nz), 0, ax - ex + nx, -(az - ez + nz), 0], 3));
+      q.setAttribute('normal', new THREE.Float32BufferAttribute(Array(18).fill(0).map((_, k) => k % 3 === 2 ? 1 : 0), 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(Array(12).fill(0), 2)); parts.push(q); }
+    const g = THREE.mergeGeometries(parts.map(x => x.index ? x.toNonIndexed() : x)); g.rotateX(-Math.PI / 2);
+    const m = ceilPaint[r.id] = ceilM.clone(); if (r.kind === 'wet') { m.color.set('#f3f1ec'); m.emissive.set('#f3f1ec'); } const me = new THREE.Mesh(g, m); me.position.y = ceilY(r) - .002; me.receiveShadow = true; me.castShadow = true; ceiling.add(me); }
   const roof = new THREE.Mesh(slab(geo.roof, [], H, H + .45), [mat(ROOF, { roughness: .9 }), facade]); roof.castShadow = roof.receiveShadow = true; ceiling.add(roof);
   const shed = geo.rooms.find(r => r.id === 'shed'); if (shed && shed.poly) { const m = new THREE.Mesh(slab(shed.poly.map(p => [p[0], p[1]]), [], 2.3, 2.4), mat(ROOF)); m.castShadow = true; walls.add(m); }
 

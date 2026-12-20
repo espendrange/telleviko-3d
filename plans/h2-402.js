@@ -3,7 +3,7 @@
 // 10.01.2025, 1:100 on A4 landscape). The walls come from the drawing's black; what is here is what the drawing does
 // not say on its own.
 export const PX = 1600 / 29.7;   // A4 landscape at 1:100: 1600 px across 297 mm, so 53.87 px a metre (the traced room areas agree)
-export const H = 2.7;            // ceiling: the drawing has no section, so a guess
+export const H = 2.6;            // living room, kitchen, bedrooms: 'ca. 260 (5) cm' (prospectus p. 36); see LOW in engine/flat.js
 export const DOOR = 2.1;         // interior door head
 
 // the part of the drawing that is the plan (the title block, inset and locator below it are not)
