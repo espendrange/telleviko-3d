@@ -47,13 +47,13 @@ export const FURNITURE = [
   P('counter', 10.01, 7.0, 270, { w: 3.13, d: .6, color: KITCHEN, sink: -.39 }),
   P('island', 11.78, 7.09, 90, { w: 1.2, d: .8, color: KITCHEN, hob: 0 }),
   P('hood', 11.78, 7.09, 90, { color: KITCHEN }),
-  P('barstool', 12.55, 6.8, 270, { color: '#5a3a24' }),
-  P('barstool', 12.55, 7.4, 270, { color: '#5a3a24' }),
+  P('barstool', 12.55, 6.8, 90, { color: '#5a3a24' }),
+  P('barstool', 12.55, 7.4, 90, { color: '#5a3a24' }),
   P('globes', 11.78, 7.09, 90, { w: .9, n: 2, color: '#f3e7d0' }),
 
-  /* dining by the glazing to the terrace: a walnut table for ten, dark blue upholstered chairs pushed in */
+  /* dining by the glazing to the terrace: a walnut table for eight, dark blue upholstered chairs pushed in, none at the ends */
   P('dining', table.x, table.z, table.rot, { w: table.w, d: table.d, color: WALNUT }),
-  ...around(table, 4, true, NAVY, 'parsons', .1),
+  ...around(table, 4, false, NAVY, 'parsons', .1),
   P('globes', table.x, table.z, table.rot, { w: 1.6, n: 4, color: '#f3e7d0' }),
 
   /* library: two reading chairs and a side table by the window, books on the west wall */

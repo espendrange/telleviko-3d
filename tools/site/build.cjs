@@ -101,7 +101,15 @@ for (const e of osm) { const tg = e.tags || {};
     const rs = join(rings(e)).filter(r => r.pts.length > 3); if (!rs.length) continue; if (e.type === 'way' && !e.geometry) continue;
     A.push({ k: kind, r: rs.map(r => enc(r.pts)) }); } }
 // the other Telleviko blocks: flat roofs at their storeys above the ground on their uphill side
+// The numbered ones are drawn as Telleviko blocks (engine/blocks.js): floor 1 at the uphill ground, wood-clad storeys,
+// balconies; H1, in front of H2-402's terrace, with its real top floor from the H1-401 drawing (h1-top.json).
+const TB = [], H1TOP = JSON.parse(fs.readFileSync(path.join(__dirname, 'h1-top.json')));
+{ const r = H1TOP.north * Math.PI / 180, ex = [Math.sin(r + Math.PI / 2), Math.cos(r + Math.PI / 2)], nz = [-Math.sin(r), -Math.cos(r)];
+  H1TOP.world = P => P.map(([x, z]) => [H1TOP.O[0] + x * ex[0] + z * nz[0], H1TOP.O[1] + x * ex[1] + z * nz[1]]); }
 for (const b of blocks) { if (b === HOME) continue; const gs = b.P.map(p => ground(...p)).sort((x, y) => x - y), g0 = gs[0], gHi = gs[Math.floor(gs.length * .8)];
+  if (b.house) { const rec = { h: b.house, p: enc(b.P), b: dm(g0 - .5 - FLOOR), f1: dm(gHi - FLOOR), n: FLOORS[b.house], c: CLAD[b.house], rc: SEDUM[b.house] ? '#8d8a52' : '#3e3f41' };
+    if (b.house === 1) { rec.f1 = dm(20.5 - 3 * STOREY - FLOOR); for (const k of ['foot', 'roof', 'core', 'balcony']) rec[k] = enc(H1TOP.world(H1TOP[k])); }   // H1's floor 4 at 20.5 m, as fitted for H1-401
+    TB.push(rec); continue; }
   B.push({ p: enc(b.P), b: dm(g0 - .5 - FLOOR), t: dm(gHi + (b.house ? FLOORS[b.house] : 1) * STOREY + .5 - FLOOR), c: CLAD[b.house] || '#8f8578', rc: SEDUM[b.house] ? '#8d8a52' : '#3e3f41' }); }
 // big areas first, so small ones paint over them
 const aOf = a => Math.abs(area((() => { const o = []; let e = 0, n = 0; for (let i = 0; i < a.r[0].length; i += 2) { e += a.r[0][i]; n += a.r[0][i + 1]; o.push([e, n]); } return o; })()));
@@ -176,7 +184,7 @@ const site = { v: 1, attribution: 'Terrain, surface and building outlines © Kar
   frame: { north: NORTH, origin: O, floor: FLOOR, centre: CEN.map(v => Math.round(v * 100) / 100), storey: STOREY },
   // H2's own outline in the model's frame (drawing metres) and the ground under it, for the floors below the flat
   home: { outline: HOME.P.map(p => toModel(...p).map(v => Math.round(v * 100) / 100)), ground: Math.round((Math.min(...HOME.P.map(p => ground(...p))) - FLOOR) * 100) / 100 },
-  rings: RINGS, cover: COVER, block: BLOCK, buildings: B, roads: R, areas: A, rail: RAIL,
+  rings: RINGS, cover: COVER, block: BLOCK, buildings: B, telleviko: TB, roads: R, areas: A, rail: RAIL,
   trees: Buffer.from(Int16Array.from(TR).buffer).toString('base64'), horizon: HZ };
 const json = JSON.stringify(site); fs.writeFileSync(path.join(OUT, 'site', 'site.json'), json);
 console.log('site.json', (json.length / 1024).toFixed(0), 'KB', COVER.map(c => c.file + ' ' + (fs.statSync(path.join(OUT, c.file)).size / 1024).toFixed(0) + 'KB').join(', '));
