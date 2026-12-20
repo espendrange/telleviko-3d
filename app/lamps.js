@@ -1,4 +1,4 @@
-// The flat's lamps, lit for real when it gets dark: the glass globes over the island and the dining table, the
+// The flat's lamps, always on: the glass globes over the island and the dining table, the
 // floor lamps, the bedside lamps and the recessed downlights. Each is an emitter for the engine's LampPool (a few
 // real lights handed to the lamps nearest the view, plus each room's bounced light); their glow follows the switch.
 // The ceilings' own glow stands in for daylight thrown back up from the floor, so it fades with the day.
@@ -33,17 +33,20 @@ export function createLamps({ scene, stage, B, furn, H }) {
   }
   B.downlights.forEach((d, i) => emitters.push({ id: 'down' + i, ...d, ...DOWN, lm: GAIN * DOWN.lm, kind: 'spot' }));
   glows.set(B.downlightM, B.downlightM.emissiveIntensity);
+  for (const e of emitters) e.full = e.lm;
   pool.setEmitters(emitters);
 
   const ceilings = [B.ceilM, ...Object.values(B.ceilPaint)];
   return {
     pool,
     debug: () => ({ on: pool.on, emitters: emitters.map(e => `${e.id.slice(0, 6)} ${e.room} ${e.lm}lm y${e.y.toFixed(2)}`), lights: [...pool.points, ...pool.spots].map(L => L.userData.e ? `${L.userData.e.room}:${L.intensity.toFixed(2)}` : '-'), bounce: +pool.bounce.intensity.toFixed(3), fill: stage.state.fill, exp: stage.debug() }),
-    // after a change of time: lamps on when it gets dark, glow and white balance with them, ceilings fade with the day
+    // after a change of time: white balance follows the daylight, ceilings' glow fades with the day
     setDay(day) {
-      pool.setWhite(2850 + 3650 * day);
-      const on = day < .55; if (on !== pool.on) pool.setOn(on);
-      for (const [m, k] of glows) m.emissiveIntensity = on ? k * 2.2 : 0;
+      // by day the eye is adapted to daylight: lamps are a warm accent, not the light of the room. Their output and the
+      // white point both move less than a camera's would, or a 2700 K bulb would wash a sunny room orange.
+      pool.setWhite(2850 + 1300 * day); for (const e of emitters) e.lm = e.full * (1 - .6 * day); pool.at = null;
+      const on = true; if (on !== pool.on) pool.setOn(on);   // always on: the rooms read lived-in, by day too
+      for (const [m, k] of glows) m.emissiveIntensity = on ? k * (2.2 - 1.2 * day) : 0;
       for (const m of ceilings) m.emissiveIntensity = CEIL_GLOW * day;
       stage.invalidate();
     },
