@@ -8,6 +8,6 @@ export { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 export { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 export { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 export { Reflector } from 'three/addons/objects/Reflector.js';
-export { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+export { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 export { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 export { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';

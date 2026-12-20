@@ -19,8 +19,8 @@ const CEN = toWorld(10, 13);        // rings and textures centre on the flat
 const TERRACE = [8.0, 3.5];         // where the horizon is measured from: the middle of the roof terrace
 
 const dtm1 = grid('dtm_1m.tif', 800, 1), dom1 = grid('dom_1m.tif', 800, 1), dtm2 = grid('dtm_2m.tif', 1500, 2), dom2 = grid('dom_2m.tif', 1500, 2);
-const dtm5 = grid('dtm_mid.tif', 1500, 5), dtm50 = grid('dtm_far.tif', 15000, 50);
-const ground = (e, n) => { let v = dtm1.at(e, n); if (!Number.isFinite(v)) v = dtm2.at(e, n); if (!Number.isFinite(v)) v = dtm5.at(e, n); if (!Number.isFinite(v)) v = dtm50.at(e, n); return Number.isFinite(v) ? v : 0; };
+const dtm5 = grid('dtm_mid.tif', 1500, 5), dtm50 = grid('dtm_far.tif', 15000, 50), dtm200 = grid('dtm_vfar.tif', 48000, 200);
+const ground = (e, n) => { let v = dtm1.at(e, n); if (!Number.isFinite(v)) v = dtm2.at(e, n); if (!Number.isFinite(v)) v = dtm5.at(e, n); if (!Number.isFinite(v)) v = dtm50.at(e, n); if (!Number.isFinite(v)) v = dtm200.at(e, n); return Number.isFinite(v) ? v : 0; };
 const surf = (e, n) => { let v = dom1.at(e, n); if (!Number.isFinite(v)) v = dom2.at(e, n); return v; };
 const dm = v => Math.round(v * 10);
 
@@ -111,7 +111,7 @@ console.log('osm', B.length, 'buildings', R.length, 'roads', A.length, 'areas', 
 function ring(half, res) { const n = Math.round(2 * half / res) + 1, a = new Int16Array(n * n);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const e = CEN[0] - half + i * res, nn = CEN[1] + half - j * res; a[j * n + i] = dm(ground(e, nn) - FLOOR); }
   return { half, res, n, h: Buffer.from(a.buffer).toString('base64') }; }
-const RINGS = [ring(120, 1), ring(1450, 10), ring(14800, 148)];
+const RINGS = [ring(120, 1), ring(1450, 10), ring(14800, 148), ring(47600, 400)];   // the last: the mountain ranges beyond the fjord
 
 /* ---- ground cover: 0 open, 1 low growth, 2 trees, 3 sea. PNGs centred on the flat */
 function cover(file, half, res, dtm, dom) { const n = Math.round(2 * half / res), px = Buffer.alloc(n * n);
@@ -138,8 +138,8 @@ console.log('trees', TR.length / 4);
 /* ---- horizon from the terrace: highest angle per degree of azimuth (surface model near, terrain far) */
 const HZ = []; { const [oe, on] = toWorld(...TERRACE), h0 = FLOOR + 1.6;
   for (let az = 0; az < 360; az++) { const a = az * Math.PI / 180, de = Math.sin(a), dn = Math.cos(a); let best = -2;
-    for (let r = 15; r < 14800; r += 1 + r * .012) { const e = oe + de * r, n = on + dn * r; if (inBlock(e, n)) continue;
-      let h = inSite(e, n) ? ground(e, n) : r < 790 ? dom1.at(e, n) : r < 1490 ? dom2.at(e, n) : dtm50.at(e, n) + 8; if (!Number.isFinite(h)) continue;
+    for (let r = 15; r < 47600; r += 1 + r * .012) { const e = oe + de * r, n = on + dn * r; if (inBlock(e, n)) continue;
+      let h = inSite(e, n) ? ground(e, n) : r < 790 ? dom1.at(e, n) : r < 1490 ? dom2.at(e, n) : r < 14800 ? dtm50.at(e, n) + 8 : dtm200.at(e, n) + 8; if (!Number.isFinite(h)) continue;
       const el = Math.atan2(h - h0 - r * r / (2 * 6371000) * .87, r) * 180 / Math.PI; if (el > best) best = el; }
     HZ.push(Math.round(best * 10)); } }
 console.log('horizon south', HZ[180] / 10, 'sw', HZ[225] / 10, 'max', Math.max(...HZ) / 10);

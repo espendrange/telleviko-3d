@@ -32,6 +32,8 @@ async function wcs(file, cov, E, N, half, res) {
   console.log(a.adressetekst, E, N);
   for (const [f, half, res] of [['1m', 800, 1], ['2m', 1500, 2]]) { await wcs(`dtm_${f}.tif`, 'NHM_DTM_25833', E, N, half, res); await wcs(`dom_${f}.tif`, 'NHM_DOM_25833', E, N, half, res); }
   await wcs('dtm_mid.tif', 'NHM_DTM_25833', E, N, 1500, 5); await wcs('dtm_far.tif', 'NHM_DTM_25833', E, N, 15000, 50);
+  // the mountains across Bjørnafjorden and beyond (Tysnes, Varaldsøy, Kvinnherad, Stord): 48 km either way
+  await wcs('dtm_vfar.tif', 'NHM_DTM_25833', E, N, 48000, 200);
   // FKB outlines as a raster, 8 px a metre over the whole Telleviko site (all nine blocks are planned outlines, pink)
   const S = 8, x0 = E - 150, x1 = E + 60, y0 = N - 80, y1 = N + 140, W = (x1 - x0) * S, H = (y1 - y0) * S;
   fs.writeFileSync(path.join(DIR, 'fkb_wide.png'), await get(`https://wms.geonorge.no/skwms1/wms.fkb?service=WMS&version=1.3.0&request=GetMap&layers=fkb_bygning&styles=&crs=EPSG:25833&bbox=${x0},${y0},${x1},${y1}&width=${W}&height=${H}&format=image/png`));

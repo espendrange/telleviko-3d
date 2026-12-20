@@ -34,13 +34,22 @@ export function solarPosition({ lat, lon, tz = 0, dst = false }, month, hour) {
 }
 
 const SKY_VS = 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }';
+// fair-weather clouds: value noise on a layer above, thick in a band over the horizon and thin overhead (west coast
+// summer: cumulus over the fjord and the mountains)
 const SKY_FS = `uniform vec3 sunDir; uniform float day; uniform float dusk; varying vec3 vD;
+  float hsh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+  float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hsh(i),hsh(i+vec2(1,0)),f.x),mix(hsh(i+vec2(0,1)),hsh(i+vec2(1,1)),f.x),f.y); }
+  float fbm(vec2 p){ float a=.5, v=0.; for(int i=0;i<5;i++){ v+=a*vn(p); p=p*2.03+vec2(17.3,9.1); a*=.5; } return v; }
   void main(){ vec3 d=normalize(vD); float y=d.y, s=max(dot(d,sunDir),0.);
-    vec3 zen=mix(vec3(.004,.007,.02),vec3(.13,.29,.62),day), hor=mix(vec3(.02,.025,.04),vec3(.72,.78,.83),day);
+    vec3 zen=mix(vec3(.004,.007,.02),vec3(.07,.2,.58),day), hor=mix(vec3(.02,.025,.04),vec3(.6,.71,.86),day);
     hor=mix(hor,vec3(.95,.55,.32),dusk*.6);
     vec3 c=y>0.?mix(hor,zen,pow(clamp(y,0.,1.),.55)):mix(hor*.8,vec3(.16,.16,.15)*day+.004,clamp(-y*5.,0.,1.));
     c+=vec3(1.,.84,.62)*(pow(s,5.)*.22+pow(s,48.)*.5)*step(-.02,y)*day;
     c+=vec3(1.,.95,.86)*smoothstep(.99935,.9997,s)*14.*step(0.,sunDir.y);
+    if(y>0.){ vec2 q=d.xz/(y+.06)*.9; float band=smoothstep(.0,.03,y)*(.55+.45*(1.-smoothstep(.04,.3,y)));
+      float n=fbm(q+vec2(3.1,1.7)), cov=smoothstep(.6-.12*band,.8,n)*band, lit=.75+.25*fbm(q*1.7+vec2(-.4,.3)-sunDir.xz*.15);
+      vec3 cl=mix(vec3(.04,.045,.06),vec3(1.,.98,.95)*1.15,day)*mix(.72,1.,lit); cl=mix(cl,vec3(1.,.62,.4)*day,dusk*.5);
+      c=mix(c,cl,cov*(1.-smoothstep(.0,.012,.012-y))); }
     gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -67,7 +76,8 @@ export function createStage(canvas, { site, center, quality = 'auto' }) {
   const skyU = { sunDir: { value: new THREE.Vector3(0, 1, 1).normalize() }, day: { value: 1 }, dusk: { value: 0 } };
   const skyScene = new THREE.Scene();
   skyScene.add(new THREE.Mesh(new THREE.SphereGeometry(100, 64, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: skyU, vertexShader: SKY_VS, fragmentShader: SKY_FS })));
-  const fogCol = new THREE.Color(.72, .78, .83); scene.fog = new THREE.Fog(fogCol, 300, 2600);
+  // the haze, one colour for the sky at the horizon, the scene and the hills: blue air, as over the fjord
+  const HAZE = [.6, .71, .86], fogCol = new THREE.Color(...HAZE); scene.fog = new THREE.Fog(fogCol, 300, 2600);
 
   const sun = new THREE.DirectionalLight('#fff0dc', 3);
   sun.castShadow = true; sun.shadow.mapSize.set(q.shadow, q.shadow);
@@ -75,10 +85,10 @@ export function createStage(canvas, { site, center, quality = 'auto' }) {
 
   // environment from the sky: re-rendered only when the sun moves
   let cubeRT = null, cubeCam = null, pmrem = null, envOK = true, skyEnv = null, roomEnv = null, backdrop = null, horizon = null;
-  const SKY_FAR = 60000, skySun = new THREE.DirectionalLight('#fff0dc', 0), skyFill = new THREE.HemisphereLight('#b7c9dc', '#59604f', 0); skyScene.add(skySun, skySun.target, skyFill);
+  const SKY_FAR = 90000, skySun = new THREE.DirectionalLight('#fff0dc', 0), skyFill = new THREE.HemisphereLight('#b7c9dc', '#59604f', 0); skyScene.add(skySun, skySun.target, skyFill);
   // hills and anything else too far away for the camera: drawn into the sky; one haze over both it and the scene
   function setBackdrop(obj, { fogNear = 900, fogFar = 32000 } = {}) {
-    backdrop = obj; skyScene.add(obj); skyScene.fog = new THREE.Fog(fogCol, fogNear, fogFar); scene.fog = new THREE.Fog(fogCol, fogNear, fogFar);
+    backdrop = obj; skyScene.add(obj); skyScene.fog = new THREE.Fog(fogCol, fogNear, fogFar * 1.5); scene.fog = new THREE.Fog(fogCol, fogNear, fogFar);   // the hills: clear air, mountains 30 km off still show as blue ridges
     if (cubeRT) { cubeRT.dispose(); cubeRT = null; } renderSky(); invalidate(true);
   }
   // degrees above the horizon that the surroundings reach, per degree of azimuth from true north
@@ -130,7 +140,7 @@ export function createStage(canvas, { site, center, quality = 'auto' }) {
     sun.intensity = el > 0 ? 3.2 * THREE.MathUtils.smoothstep(Math.sin(el), 0, .2) * (.55 + .45 * Math.min(1, Math.sin(el) / .6)) : 0;
     skySun.color.copy(sun.color); skySun.intensity = sun.intensity; skySun.position.copy(d).multiplyScalar(1000); skyFill.intensity = .15 + 1.1 * day;
     sun.intensity *= seen; sun.castShadow = el > 0 && seen > 0; state.behind = el > 0 && seen < .5;
-    fogCol.setRGB(.72, .78, .83).multiplyScalar(.03 + .97 * day); if (scene.fog) scene.fog.color.copy(fogCol); if (skyScene.fog) skyScene.fog.color.copy(fogCol);
+    fogCol.setRGB(...HAZE).multiplyScalar(.03 + .97 * day); if (scene.fog) scene.fog.color.copy(fogCol); if (skyScene.fog) skyScene.fog.color.copy(fogCol);
     Object.assign(state, { day, el }); renderSky(); fitted = false; fitShadow(...shadowAt); return state;
   }
 
