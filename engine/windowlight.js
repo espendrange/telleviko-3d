@@ -10,6 +10,9 @@ import * as THREE from './three.js';
 const N = 2, SKY = new THREE.Color('#dfe7f0');
 // nits per unit of daylight: tuned by eye so the wall facing a window reads about a stop brighter than the far wall
 const K = 9;
+// daylight comes in from the sky above, down onto the floor and the lower walls: a panel facing straight in lit the
+// ceiling by the window brightest of all. Tilted down 50 degrees, the ceiling falls behind it.
+const TILT = 1.2;
 
 export function windowLights(scene, geo, roomAt, indoor) {
   THREE.RectAreaLightUniformsLib.init();
@@ -29,7 +32,7 @@ export function windowLights(scene, geo, roomAt, indoor) {
   let room, want, level = 0;
   const place = id => { const mine = wins.filter(w => w.room === id).sort((a, b) => b.w * b.h - a.w * a.h);
     lights.forEach((L, i) => { const w = mine[i]; L.userData.on = !!w; if (!w) return;
-      L.width = w.w; L.height = w.h; L.position.set(w.x, w.y, w.z); L.lookAt(w.x + w.nx, w.y, w.z + w.nz); }); };
+      L.width = w.w; L.height = w.h; L.position.set(w.x, w.y, w.z); L.lookAt(w.x + w.nx, w.y - TILT, w.z + w.nz); }); };
   return {
     // room: the id of the room you stand in, or undefined when in a doorway (keep the last), or null (outdoors, not walking);
     // day: the scene's daylight, 0-1. Returns whether it is still fading (the caller keeps drawing).
