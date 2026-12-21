@@ -38,6 +38,11 @@ export const FURNITURE = [
   P('tv', 11.0, 11.6, 90, { w: 1.45, y: .45 }),
   P('floorlamp', 8.3, 10.75, 0, { color: '#2a2a2a' }),
   P('plant', 10.75, 14.0, 0, { w: .55, d: .55, color: '#c9b9a0' }),
+  /* dressed: books and candles on the coffee table, a vase of dried stems and a trailing plant on the TV bench */
+  P('books', 9.5, 11.65, 80, { y: .4 }),
+  P('candles', 9.68, 12.3, 0, { y: .4 }),
+  P('vase', 10.9, 12.3, 0, { y: .48, tall: true }),
+  P('trailing', 10.9, 10.95, 0, { y: .48 }),
 
   /* kitchen: the north wall full-height units (pantry, oven tower, double fridge, pantry) from the worktop's corner;
      the sink run on the west wall with wall cabinets over it; the big island with cupboards both sides and a wine cooler toward the dining table, the hob on it */
@@ -49,11 +54,15 @@ export const FURNITURE = [
   P('island2', 11.83, 7.6, 90, { w: 2.2, d: 1.0, color: KITCHEN, hob: 0, wine: 2 }),
   P('hood', 11.83, 7.6, 90, { color: KITCHEN }),
   P('globes', 11.83, 7.6, 90, { w: 1.3, n: 2, color: '#f3e7d0' }),
+  P('bowl', 11.83, 8.4, 0, { y: .92 }),
+  P('trailing', 9.98, 8.35, 0, { y: .92, drop: .3 }),
 
   /* dining by the glazing to the terrace: a walnut table for eight, dark blue upholstered chairs pushed in, none at the ends */
   P('dining', table.x, table.z, table.rot, { w: table.w, d: table.d, color: WALNUT }),
   ...around(table, 4, false, NAVY, 'parsons', .1),
   P('globes', table.x, table.z, table.rot, { w: 1.6, n: 4, color: '#f3e7d0' }),
+  P('posy', table.x, table.z + .25, 0, { y: .74 }),
+  P('candles', table.x, table.z - .45, 0, { y: .74, color: '#b08d57' }),
 
   /* library: two reading chairs and a side table by the window, books on the west wall */
   P('armchair', 13.96, 2.55, 295, { color: '#b9a48a' }),
@@ -62,19 +71,34 @@ export const FURNITURE = [
   P('bookshelf', 13.39, 4.12, 270, { w: .75, d: .33, color: WHITE }),
   P('bookshelf', 13.39, 4.87, 270, { w: .75, d: .33, color: WHITE }),
   P('floorlamp', 13.5, 2.25, 0, { color: '#2a2a2a' }),
+  P('art', 14.45, 1.98, 0, { w: .7, style: 'arch', cy: 1.55, color: '#2a2622' }),
+  P('books', 14.65, 2.85, 20, { y: .52, n: 2 }),
+  P('trailing', 14.6, 2.95, 0, { y: .57 }),
+  P('grass', 15.65, 4.95, 0),
 
   /* hall: the wardrobe the drawing has across its south end */
   P('wardrobe', 7.08, 10.58, 180, { w: 1.3, d: .6, color: WHITE }),
+  P('art', 7.7, 8.33, 90, { w: .5, style: 'botanical', cy: 1.5, color: '#2a2622' }),
+  P('art', 6.24, 8.85, 270, { w: .5, style: 'arch', cy: 1.5, color: '#2a2622' }),
+  P('coatrack', 6.5, 6.95, 0),
 
   /* main bedroom (15.1 m²): wardrobe along the west wall by the door, a 160 bed with its head to the west wall */
   P('wardrobe', 2.27, 10.61, 270, { w: 2.4, d: .6, color: WHITE }),
   P('bed160', 3.02, 13.05, 270, { w: 1.6, d: 2.1, color: '#cdbfa8' }),
   P('nightstand', ...at(3.02, 13.05, 270, -1.03, -.83), 270, { color: WALNUT }),
   P('nightstand', ...at(3.02, 13.05, 270, 1.03, -.83), 270, { color: WALNUT }),
+  P('art', 1.99, 13.05, 270, { w: 1.1, land: true, style: 'water', cy: 1.55, color: '#2a2622' }),
+  P('tablelamp', ...at(3.02, 13.05, 270, -1.03, -.83), 0, { y: .5 }),
+  P('tablelamp', ...at(3.02, 13.05, 270, 1.03, -.83), 0, { y: .5 }),
+  P('grass', 4.72, 14.12, 0),
   /* bedroom 2 (8.9 m²): wardrobe on the east wall, a 90 bed along it, head to the north */
   P('wardrobe', 7.41, 11.67, 90, { w: 1.1, d: .6, color: WHITE }),
   P('bed90', 7.27, 13.35, 0, { w: .9, d: 2.0, color: '#b8ab95' }),
   P('nightstand', 6.55, 12.6, 0, { color: WHITE }),
+  P('art', 5.14, 12.2, 270, { w: .4, style: 'arch', cy: 1.45, color: '#2a2622' }),
+  P('art', 5.14, 12.75, 270, { w: .4, style: 'botanical', cy: 1.45, color: '#2a2622' }),
+  P('tablelamp', 6.55, 12.6, 0, { y: .5 }),
+  P('ruground', 6.0, 13.5, 0, { w: 1.1, d: 1.1, color: '#d8cdb8' }),
 
   /* bathroom (4.1 m²): washing machine and vanity on the north wall, toilet on the west, shower in the south-west corner */
   P('washer', 4.77, 7.0, 0),

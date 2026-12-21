@@ -12,6 +12,7 @@ import { CAT, ctx } from '../catalog/telleviko.js';
 import '../catalog/real.js';
 import '../catalog/bath.js';   // the bathrooms dressed as the prospectus's page 24
 import '../catalog/terrace.js';
+import '../catalog/decor.js';
 import { createTapWalk } from './tapwalk.js';
 import { createLamps } from './lamps.js';
 import { windowLights } from '../engine/windowlight.js';   // the softer builds replace the block ones
