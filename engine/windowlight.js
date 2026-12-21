@@ -3,7 +3,7 @@
 // Indoors the rooms are lit by a uniform room environment, which leaves every wall equally bright. Real rooms are
 // bright by the windows and fall off away from them. A few rectangle lights, one in each of the room's biggest
 // windows and facing in, give that gradient. They cast no shadows and would light the floor of the next room
-// through a wall, so only the windows of the room you stand in get one. The pool has a fixed size, so changing
+// through a wall, so only the room you stand in and the room you look into get them: one each, or both in your room. The pool has a fixed size, so changing
 // rooms never recompiles a shader.
 import * as THREE from './three.js';
 
@@ -30,14 +30,15 @@ export function windowLights(scene, geo, roomAt, indoor) {
   }
   // a change of room fades the lights out, moves them and fades them in: a jump read as flicker at doorways
   let room, want, level = 0;
-  const place = id => { const mine = wins.filter(w => w.room === id).sort((a, b) => b.w * b.h - a.w * a.h);
+  const big = id => wins.filter(w => w.room === id).sort((a, b) => b.w * b.h - a.w * a.h);
+  const place = key => { const [id, ahead] = key.split('|'), mine = ahead && ahead !== id && big(ahead).length ? [big(id)[0] || big(ahead)[1], big(ahead)[0]] : big(id);
     lights.forEach((L, i) => { const w = mine[i]; L.userData.on = !!w; if (!w) return;
       L.width = w.w; L.height = w.h; L.position.set(w.x, w.y, w.z); L.lookAt(w.x + w.nx, w.y - TILT, w.z + w.nz); }); };
   return {
     // room: the id of the room you stand in, or undefined when in a doorway (keep the last), or null (outdoors, not walking);
     // day: the scene's daylight, 0-1. Returns whether it is still fading (the caller keeps drawing).
-    update(roomId, day, dt) {
-      if (roomId !== undefined) want = roomId;
+    update(roomId, day, dt, ahead) {
+      if (roomId !== undefined) want = roomId && roomId + '|' + (ahead || roomId);
       const goal = want === room && room ? 1 : 0;
       level = goal > level ? Math.min(goal, level + dt * 2.5) : Math.max(goal, level - dt * 4);
       if (level === 0 && want !== room) { room = want; if (room) place(room); }

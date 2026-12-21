@@ -128,8 +128,9 @@ export class LampPool {
       free.forEach((L, i) => { const u = L.userData, e = want[i] || null; if (!u.e || u.f === 0) { u.e = e; u.next = null; this.aim(L); } else u.next = e || NONE; });
     }
     // bounce: in a room, its own lamps over its own surfaces; seen from outside, the whole flat
-    const inRoom = live.map(a => a[0]).filter(e => !camRoom || e.room === camRoom), lm = inRoom.reduce((a, e) => a + e.lm, 0);
-    const area = camRoom ? this.surface[camRoom] || 60 : Object.values(this.surface).reduce((a, b) => a + b, 0) || 60;
+    // the room you stand in and the one you look into together, so looking through a door doesn't dim where you stand
+    const inRoom = live.map(a => a[0]).filter(e => !camRoom || e.room === camRoom || e.room === own), lm = inRoom.reduce((a, e) => a + e.lm, 0);
+    const area = camRoom ? (this.surface[camRoom] || 60) + (own && own !== camRoom ? this.surface[own] || 0 : 0) : Object.values(this.surface).reduce((a, b) => a + b, 0) || 60;
     const kk = lm ? inRoom.reduce((a, e) => a + e.k * e.lm, 0) / lm : 2700;
     this.bounceGoal = lm * RHO / (area * (1 - RHO)) * PHOTO;
     lightColor(kk, this.white, this.bounce.color); this.bounce.groundColor.copy(this.bounce.color).multiplyScalar(.55);
