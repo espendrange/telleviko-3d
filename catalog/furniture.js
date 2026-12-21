@@ -18,6 +18,10 @@ const artCache={};
 let robeTex=null;
 function artTex(id,style){ const key=id+(style||''); return artCache[key]||(artCache[key]=canvasTex(256,340,(c,w,h)=>{ let sd=0; for(const ch of String(id)) sd=sd*31+ch.charCodeAt(0)|0; const R=rng(sd);
   c.fillStyle='#f4f2ee'; c.fillRect(0,0,w,h); c.lineCap='round';
+  if(style==='fjord'){ c.filter='blur(1.5px)'; const g=c.createLinearGradient(0,0,0,h); g.addColorStop(0,'#d9d6cf'); g.addColorStop(.45,'#efece4'); g.addColorStop(.55,'#b9b2a2'); g.addColorStop(1,'#8c8778'); c.fillStyle=g; c.fillRect(0,0,w,h);
+    for(let i=0;i<40;i++){ c.fillStyle=`rgba(${60+R()*40|0},${50+R()*30|0},${30+R()*20|0},${.15+R()*.3})`; const x=R()*w, y=h*(.5+(R()-.5)*.06); c.fillRect(x,y,8+R()*60,2+R()*7); }
+    c.fillStyle='rgba(120,95,45,.55)'; for(let x=0;x<w;x+=3){ c.fillRect(x,h*.5-2-Math.abs(Math.sin(x*.03))*6*R(),3,4+R()*5); }
+    for(let i=0;i<14;i++){ c.fillStyle=`rgba(255,255,255,${R()*.08})`; c.fillRect(0,R()*h,w,4+R()*14); } c.filter='none'; return; }
   if(style==='water'){ for(let i=0;i<14;i++){ const g=c.createRadialGradient(0,0,0,0,0,1), x=w*(.15+R()*.7), y=h*(.15+R()*.7), r=25+R()*60;
     const col=[[120,160,190],[200,150,140],[150,180,140],[220,190,130],[170,150,190]][(R()*5)|0]; g.addColorStop(0,`rgba(${col},.35)`); g.addColorStop(1,`rgba(${col},0)`);
     c.save(); c.translate(x,y); c.scale(r,r*(.6+R()*.8)); c.fillStyle=g; c.beginPath(); c.arc(0,0,1,0,7); c.fill(); c.restore(); } return; }
@@ -259,7 +263,7 @@ export const CAT={
   roundmirror:{name:'Round wall mirror',grp:'Decor',w:.8,d:.03,h:1.85,pass:true,col:'#1e1e1e',build(g,w,d,it){ const r=w/2;
     add(g,new THREE.CylinderGeometry(r,r,.02,48),it.color,0,1.45,0).rotation.x=Math.PI/2; add(g,new THREE.CylinderGeometry(r-.02,r-.02,.022,48),new THREE.MeshStandardMaterial({color:lin('#dfe8ec'),metalness:1,roughness:.05}),0,1.45,.002).rotation.x=Math.PI/2; }},
   // style 'water': pale watercolour washes in place of black strokes; cy: height of the print's centre
-  art:{name:'Art print',grp:'Decor',w:.6,d:.03,h:1.9,pass:true,col:'#1e1e1e',build(g,w,d,it){ const hh=w*1.33, cy=it.cy||1.5;
+  art:{name:'Art print',grp:'Decor',w:.6,d:.03,h:1.9,pass:true,col:'#1e1e1e',build(g,w,d,it){ const hh=w*(it.land?.66:1.33), cy=it.cy||1.5;
     box(g,w,hh,.025,it.color,0,cy-hh/2,0); add(g,new THREE.PlaneGeometry(w-.05,hh-.05),new THREE.MeshStandardMaterial({map:artTex(it.id,it.style),roughness:.8}),0,cy,.0135); }},
   // a wooden hook rail with small clothes hanging from it, as under a nursery shelf
   hookrail:{name:'Hook rail with clothes',grp:'Decor',w:.8,d:.15,h:1.4,pass:true,col:'#d6bf98',build(g,w,d,it){ box(g,w,.05,.025,it.color,0,1.38,-d/2+.0125);

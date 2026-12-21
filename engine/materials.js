@@ -10,8 +10,48 @@ export const setCol = (m, c) => { m.color.set(c); };
 const cache = {};
 export function mat(c, o = {}) {
   const k = c + JSON.stringify(o);
-  if (!cache[k]) { const m = new THREE.MeshStandardMaterial(Object.assign({ roughness: .82, metalness: 0 }, o)); m.color = lin(c); cache[k] = m; }
+  if (!cache[k]) {
+    const { detail, ...p } = o, kind = detail || guessDetail(c, Object.assign({ roughness: .82, metalness: 0 }, p));
+    const m = kind === 'fabric' ? new THREE.MeshPhysicalMaterial(Object.assign({ roughness: .82, metalness: 0, sheen: .6, sheenRoughness: .75 }, p)) : new THREE.MeshStandardMaterial(Object.assign({ roughness: .82, metalness: 0 }, p));
+    m.color = lin(c); if (kind === 'fabric') m.sheenColor = lin(c).lerp(new THREE.Color(1, 1, 1), .35);
+    if (kind !== 'none') addDetail(m, kind); cache[k] = m; }
   return cache[k];
+}
+
+// Plain colours read as plastic. Wood gets a grain and fabric a weave and a soft sheen, drawn in the shader from the
+// object's own coordinates (metres), so no piece needs UVs. Which is which is guessed from colour and roughness;
+// a caller can say { detail: 'wood' | 'fabric' | 'leather' | 'none' }.
+function guessDetail(c, o) {
+  if (o.metalness > .2 || o.transparent || o.emissive) return 'none';
+  const h = {}; lin(c).getHSL(h, THREE.SRGBColorSpace);
+  if (h.h > .02 && h.h < .13 && h.s > .25 && h.l > .08 && h.l < .55 && o.roughness < .9) return 'wood';
+  if (o.roughness >= .9) return 'fabric';
+  return 'none';
+}
+const DETAIL_GLSL = `
+varying vec3 vOP; varying vec3 vON;
+float dh(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float dn(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(dh(i), dh(i + vec3(1,0,0)), f.x), mix(dh(i + vec3(0,1,0)), dh(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(dh(i + vec3(0,0,1)), dh(i + vec3(1,0,1)), f.x), mix(dh(i + vec3(0,1,1)), dh(i + vec3(1,1,1)), f.x), f.y), f.z); }
+`;
+const DETAIL = {
+  wood: `{ vec3 p = vOP; float c = p.y + p.z, w = dn(p * vec3(.7, 5., 5.)) * 9. + dn(p * vec3(3., 30., 30.)) * 1.2;
+    float t = c * 260. + w; float line = pow(.5 + .5 * sin(t), 8.); float fade = clamp(1.6 - fwidth(t) * .5, 0., 1.);
+    float fig = dn(vec3(p.x * 1.2, c * 22. + w * .1, 3.));
+    diffuseColor.rgb *= 1. + fade * (.05 - .3 * line) + .3 * (fig - .5); }`,
+  fabric: `{ vec3 p = vOP, a = abs(vON); vec2 uv = a.x > a.y && a.x > a.z ? p.yz : a.y > a.z ? p.xz : p.xy;
+    vec2 q = uv * 900.; float fade = clamp(1.6 - max(fwidth(q.x), fwidth(q.y)) * .7, 0., 1.);
+    float weave = sin(q.x) * sin(q.y) * .5 + .5 * sin(q.x + 1.57 * step(0., sin(q.y * .5)));
+    diffuseColor.rgb *= .97 + fade * .06 * weave + .1 * (dn(p * 18.) - .5) + .05 * (dn(p * 140.) - .5); }`,
+  leather: `{ vec3 p = vOP; float n = dn(p * 60.) * .6 + dn(p * 160.) * .4; diffuseColor.rgb *= .93 + .12 * n + .08 * (dn(p * 4.) - .5); }`,
+};
+function addDetail(m, kind) {
+  m.customProgramCacheKey = () => 'detail-' + kind;
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP; varying vec3 vON;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position; vON = normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + DETAIL_GLSL).replace('#include <map_fragment>', '#include <map_fragment>\n' + DETAIL[kind]);
+  };
 }
 
 // lighten or darken an sRGB hex colour, in sRGB terms (as a designer would pick it)

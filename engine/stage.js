@@ -153,7 +153,8 @@ export function createStage(canvas, { site, center, quality = 'auto' }) {
   function targetExposure() { const d = indoors() ? state.day * (.35 + .65 * state.lit) : state.day; return 1 + 1.6 * (1 - d); }
   // indoors the room's reflections come from its windows by day and its lamps at night: the caller passes the lamps as fill
   // a room without windows keeps a little at night, from the rest of the flat through its door: never pitch black
-  const roomEnvIntensity = () => Math.max(.5 * (.08 * Math.max(state.lit, .35) + .92 * state.day * state.lit), state.fill);
+  // by day the windows' own lights (windowlight.js) carry the light from the windows, so the uniform part is less
+const roomEnvIntensity = () => Math.max(.5 * (.08 * Math.max(state.lit, .35) + .6 * state.day * state.lit), state.fill);
   // the sky lights everything but the inside, which keeps the room's light (lightInside): nothing switches as you go in or out
   function envIntensity() { return 1; }
   // the inside of a building is lit by its rooms wherever you stand: seen from outside under the sky's light it turned blue

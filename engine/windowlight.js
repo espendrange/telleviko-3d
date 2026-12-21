@@ -1,0 +1,40 @@
+// Daylight through the windows of the room you stand in.
+//
+// Indoors the rooms are lit by a uniform room environment, which leaves every wall equally bright. Real rooms are
+// bright by the windows and fall off away from them. A few rectangle lights, one in each of the room's biggest
+// windows and facing in, give that gradient. They cast no shadows and would light the floor of the next room
+// through a wall, so only the windows of the room you stand in get one. The pool has a fixed size, so changing
+// rooms never recompiles a shader.
+import * as THREE from './three.js';
+
+const N = 3, SKY = new THREE.Color('#dfe7f0');
+// nits per unit of daylight: tuned by eye so the wall facing a window reads about a stop brighter than the far wall
+const K = 8;
+
+export function windowLights(scene, geo, roomAt, indoor) {
+  THREE.RectAreaLightUniformsLib.init();
+  const lights = Array.from({ length: N }, () => { const L = new THREE.RectAreaLight(SKY, 0, 1, 1); L.visible = true; scene.add(L); return L; });
+  // each window: its room, its inner face's centre, its inward normal, its size
+  const wins = [];
+  for (const o of geo.openings) {
+    if (!['win', 'slide'].includes(o.kind)) continue;
+    const dx = o.b[0] - o.a[0], dz = o.b[1] - o.a[1], L = Math.hypot(dx, dz), n = [-dz / L, dx / L], m = [(o.a[0] + o.b[0]) / 2, (o.a[1] + o.b[1]) / 2];
+    let r = null, s = 1;
+    for (const k of [1, -1]) { const q = roomAt(m[0] + k * n[0] * (o.t / 2 + .2), m[1] + k * n[1] * (o.t / 2 + .2)); if (q && indoor(q)) { r = q; s = k; break; } }
+    if (!r) continue;
+    const off = o.t / 2 + .02, y0 = Math.max(o.sill, .05);
+    wins.push({ room: r.id, x: m[0] + s * n[0] * off, z: m[1] + s * n[1] * off, nx: s * n[0], nz: s * n[1], w: o.w, h: o.head - y0, y: (y0 + o.head) / 2 });
+  }
+  let room;
+  return {
+    // room: the id of the room you stand in, or null (outdoors, or not walking); day: the scene's daylight, 0-1
+    update(roomId, day) {
+      if (roomId !== room) {
+        room = roomId; const mine = wins.filter(w => w.room === roomId).sort((a, b) => b.w * b.h - a.w * a.h);
+        lights.forEach((L, i) => { const w = mine[i]; L.userData.on = !!w; if (!w) return;
+          L.width = w.w; L.height = w.h; L.position.set(w.x, w.y, w.z); L.lookAt(w.x + w.nx, w.y, w.z + w.nz); });
+      }
+      for (const L of lights) L.intensity = L.userData.on ? K * day : 0;
+    },
+  };
+}

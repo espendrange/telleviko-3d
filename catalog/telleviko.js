@@ -2,8 +2,8 @@
 // an L sofa, a rattan lounge chair, the HTH kitchen ("glatt beige") and the bathroom fittings.
 // Same rules as furniture.js: build(g, w, d, it) stands on y = 0, the front faces +z.
 import * as THREE from '../engine/three.js';
-import { mat, shade, WHITE, CHROME } from '../engine/materials.js';
-import { add, box, cyl, legs4 } from '../engine/geometry.js';
+import { mat, shade, canvasTex, WHITE, CHROME } from '../engine/materials.js';
+import { add, box, cyl, legs4, tube } from '../engine/geometry.js';
 import { CAT, ctx } from './furniture.js';
 // a vertical fade, white at the top to nothing at the bottom, for light washing down a surface
 let _glow; const glowTex = () => { if (_glow) return _glow; const c = document.createElement('canvas'); c.width = 4; c.height = 128; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 128);
@@ -27,12 +27,33 @@ function cornerSofa(g, w, d, it) {
   box(g, cw - .04, .1, d - .26, cush, cx, .38, .06); box(g, cw - .06, .34, .13, cush, cx, .44, -d / 2 + .27).rotation.x = -.12;
 }
 
+// the render's lounge chair: a low teak frame, sloping arms, seat and back of woven cane on the frame
+let caneT = null;
+const caneTex = () => caneT || (caneT = (() => { const t = canvasTex(128, 128, (c, w, h) => {
+  c.fillStyle = '#5b4128'; c.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 16) for (let x = 0; x < w; x += 16) { const on = ((x + y) / 16) % 2;
+    const g = on ? c.createLinearGradient(x, 0, x + 16, 0) : c.createLinearGradient(0, y, 0, y + 16);
+    g.addColorStop(0, '#9c7a52'); g.addColorStop(.5, '#d3b184'); g.addColorStop(1, '#9c7a52'); c.fillStyle = g;
+    c.fillRect(x + (on ? 1 : 2), y + (on ? 2 : 1), on ? 14 : 12, on ? 12 : 14); } });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 4); return t; })());
+function wovenChair(g, w, d, it) {
+  const F = mat(it.color, { roughness: .6, detail: 'wood' }), cane = new THREE.MeshStandardMaterial({ map: caneTex(), bumpMap: caneTex(), bumpScale: 1.5, roughness: .85, side: THREE.DoubleSide });
+  const r = .02, zf = d / 2 - .06, zb = -d / 2 + .08, ya = .52;
+  for (const s of [-1, 1]) { const x = s * (w / 2 - .03);
+    tube(g, [x, 0, zf], [x, ya, zf - .1], r, F); tube(g, [x, 0, zb + .12], [x, .36, zb], r, F);
+    tube(g, [x, .36, zb], [x, .78, zb - .14], r * .9, F);
+    tube(g, [x, ya, zf - .02], [x, ya - .06, zb + .02], r * 1.3, F);
+    tube(g, [x, .3, zf - .04], [x, .24, zb + .06], r * .8, F); }
+  tube(g, [-w / 2 + .03, .3, zf - .04], [w / 2 - .03, .3, zf - .04], r * .8, F); tube(g, [-w / 2 + .03, .78, zb - .14], [w / 2 - .03, .78, zb - .14], r * .8, F);
+  const seat = add(g, new THREE.PlaneGeometry(w - .08, d - .16), cane, 0, .28, .02); seat.rotation.x = -Math.PI / 2 + .1;
+  const back = add(g, new THREE.PlaneGeometry(w - .08, .48), cane, 0, .56, zb - .07); back.rotation.x = -.3;
+  const pad = mat('#d9cfc0', { roughness: .95 }); add(g, new THREE.BoxGeometry(w - .14, .07, d - .3), pad, 0, .33, .05).rotation.x = .1;
+  add(g, new THREE.BoxGeometry(.4, .3, .1), mat('#8a5a3a', { detail: 'leather', roughness: .6 }), 0, .55, zb + .02).rotation.x = -.3;
+}
+
 Object.assign(CAT, {
   cornersofa: { name: 'Corner sofa with chaise', grp: 'Living', w: 2.85, d: 1.75, h: .82, col: '#8a4b2d', build: cornerSofa },
-  lounge: { name: 'Rattan lounge chair', grp: 'Living', w: .68, d: .8, h: .78, col: '#5a3a24', build(g, w, d, it) {
-    const F = it.color, cane = mat('#b89668', { roughness: .8 });
-    for (const s of [-1, 1]) { box(g, .04, .04, d, F, s * (w / 2 - .02), .18, 0).rotation.x = .25; box(g, .04, .5, .04, F, s * (w / 2 - .02), 0, d / 2 - .12); box(g, .04, .04, d * .8, F, s * (w / 2 - .02), .55, .02); box(g, .04, .62, .04, F, s * (w / 2 - .02), .1, -d / 2 + .1).rotation.x = -.35; }
-    add(g, new THREE.BoxGeometry(w - .08, .025, d * .62), cane, 0, .3, .06).rotation.x = .12; add(g, new THREE.BoxGeometry(w - .08, .5, .025), cane, 0, .55, -d / 2 + .16).rotation.x = -.42; } },
+  lounge: { name: 'Woven lounge chair', grp: 'Living', w: .68, d: .8, h: .78, col: '#5a3a24', build: wovenChair },
 
   // fully upholstered dining chair (the buyers' picture): straight padded back, thick seat, dark tapered legs
   parsons: { name: 'Upholstered dining chair', grp: 'Dining', w: .47, d: .56, h: .95, pass: true, col: '#283453', build(g, w, d, it) {

@@ -13,7 +13,8 @@ import '../catalog/real.js';
 import '../catalog/bath.js';   // the bathrooms dressed as the prospectus's page 24
 import '../catalog/terrace.js';
 import { createTapWalk } from './tapwalk.js';
-import { createLamps } from './lamps.js';   // the softer builds replace the block ones
+import { createLamps } from './lamps.js';
+import { windowLights } from '../engine/windowlight.js';   // the softer builds replace the block ones
 import { FURNITURE } from '../plans/h2-402-furniture.js';
 
 const $ = id => document.getElementById(id);
@@ -22,6 +23,7 @@ const CEN = { x: 10, z: 13 };
 const canvas = $('c'), stage = createStage(canvas, { site: SITE, center: CEN }), { scene } = stage;
 const land = buildSite(scene, stage, 'site/site.json', { coarse: matchMedia('(pointer:coarse)').matches });
 const B = buildFlat(scene, geo, { balcony: BALCONY });
+const winLight = windowLights(scene, geo, B.roomAt, r => r.kind !== 'out');
 
 /* furniture: each piece from the catalogue, turned and placed; the solid ones are walls for the walker */
 ctx.H = H;
@@ -171,6 +173,7 @@ let last = performance.now();
 function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (mode === 'walk') stepPlayer(dt); else if (mode === 'overview') cP.update(); else cO.update();
   lamps.update(mode === 'walk' ? eye.position : (mode === 'plan' ? cO.target : cP.target), mode === 'walk' && player.room && player.room.kind !== 'out' ? roomAhead() : null, dt, mode === 'walk' && player.room && player.room.kind !== 'out' ? player.room.id : undefined);
+  winLight.update(mode === 'walk' && player.room && player.room.kind !== 'out' ? player.room.id : null, stage.state.day);
   stage.frame(cam); placeLabels(); compass(); }
 requestAnimationFrame(loop);
 

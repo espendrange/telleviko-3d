@@ -30,6 +30,7 @@ const vanity1 = [5.65, 6.93, 0], vanity2 = [4.08, 8.78, 90];
 export const FURNITURE = [
   /* living room (the south part): corner sofa on the west wall facing the TV on the east wall, its chaise to the south */
   P('cornersofa', 9.02, 12.58, 270, { w: 3.0, d: 2.0, color: '#8e8f91', chaise: 'left' }),
+  P('art', 8.04, 12.2, 270, { w: 1.5, land: true, style: 'fjord', cy: 1.6, color: '#2a2622' }),   // a misty fjord over the sofa, as in the render
   P('rug', 9.75, 12.0, 90, { w: 2.4, d: 1.8, color: '#d9ccb4' }),
   P('coffee', 9.6, 11.95, 90, { w: 1.2, d: .65, color: '#2f2a26' }),
   P('lounge', 10.2, 10.65, 25, { color: '#5a3a24' }),
