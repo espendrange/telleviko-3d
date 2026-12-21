@@ -74,8 +74,11 @@ rest = morph(morph(rest, 3, true), 3, false);
 // the opening also cut wedges between the rest and the flat's box, which showed as gaps in the roof: give back what lies
 // within 1.2 m of the box (not round the terrace, where it would stand as a wall)
 { const segD = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
-  const R = geo.roof, near = p => { for (let i = 0; i < R.length; i++) if (segD(p, R[i], R[(i + 1) % R.length]) < 1.2) return true; return false; };
+  const R = geo.roof, T = geo.rooms.find(r => r.kind === 'out').poly, dist = (p, Q) => { let m = 1e9; for (let i = 0; i < Q.length; i++) m = Math.min(m, segD(p, Q[i], Q[(i + 1) % Q.length])); return m; };
+  const near = p => dist(p, R) < 1.2 && dist(p, T) > 1.5 && !inPoly(p, T);
   for (let i = 0; i < W * H; i++) if (!rest[i] && floor[i] && !flatM[i]) { const p = toFlat(toM(i)); if (!inPoly(p, LANDING) && !inPoly(p, geo.foot) && near(p)) rest[i] = 1; } }
+// the fill must not leave a sliver standing along the terrace's parapet
+rest = morph(morph(rest, 2, true), 2, false);
 const REST = contours(rest, W, H, 1.0).filter(l => area2(l) < 0 && -area2(l) / PX / PX * 25 > 3).map(l => l.map(([x, y]) => toFlat([(x0 + x) / PX, (y0 + y) / PX]).map(v => +v.toFixed(2))));
 console.log('REST', REST.length, 'polygons', REST.map(P => (-area2(P)).toFixed(0) + ' m²').join(', '));
 fs.writeFileSync(new URL('plans/h2-402.rest.json', root), JSON.stringify(REST));
