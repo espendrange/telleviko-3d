@@ -25,7 +25,6 @@ function around(t, perSide, ends, chair, type = 'chair', gap = .3) {
 
 const KITCHEN = '#d8cbb8', WALNUT = '#6b4a31', WHITE = '#f1efe9', NAVY = { color: '#283453' };
 const table = { x: 14.25, z: 8.32, rot: 90, w: 2.2, d: .95 };
-const terraceTable = { x: 19.13, z: 11.06, rot: 0, w: 1.9, d: .8 };
 const vanity1 = [5.65, 6.93, 0], vanity2 = [4.08, 8.78, 90];
 
 export const FURNITURE = [
@@ -96,16 +95,15 @@ export const FURNITURE = [
   P('basket', 2.25, 8.95, 0),
   P('brush', 3.6, 8.45, 90),
 
-  /* roof terrace: two loungers in the north corner, the pergola over the living room's glazing, a table for six */
-  P('lounger', 18.05, 3.0, 20, { color: '#a58b6d' }),
-  P('lounger', 19.65, 3.0, 340, { color: '#a58b6d' }),
-  P('sidetable', 18.85, 2.55, 0, { w: .4, d: .4, color: '#4d4a46' }),
-  P('pergola', 17.65, 7.25, 0, { w: 2.9, d: 6.1, color: '#6e5a48' }),
-  P('dining', terraceTable.x, terraceTable.z, 0, { w: terraceTable.w, d: terraceTable.d, color: '#a58b6d' }),
-  ...around(terraceTable, 2, true, { color: '#7d7870', w: .5, d: .5 }),
-  P('outsofa', 20.45, 7.2, 90, { w: 2.1, d: .85, color: '#8f8a82' }),
-  P('outtable', 19.55, 7.2, 90, { w: 1.0, d: .6, color: '#6b6560' }),
-  P('planter', 12.5, 12.05, 0, { w: 1.2, d: .4, color: '#4d4a46' }),
-  P('planter', 16.6, 2.2, 0, { w: 1.0, d: .4, color: '#4d4a46' }),
-  P('planter', 20.75, 9.5, 90, { w: 1.2, d: .4, color: '#4d4a46' }),
+  /* roof terrace as the developer's render of this flat: a pergola over the sliding doors, a lounge corner in the middle facing
+     the fjord with a pouf and a round table, a hanging egg chair in the passage, the grill in the north corner, grass in planters */
+  P('pergola', 17.67, 8.6, 0, { w: 3.0, d: 3.8, color: '#5e4e44' }),
+  P('cornersofa', 19.25, 8.7, 270, { w: 2.6, d: 1.7, chaise: 'right', color: '#d4ccbd' }),
+  P('roundtable', 20.35, 8.1, 0, { color: '#b8916a' }),
+  P('pouf', 19.45, 6.55, 0, { color: '#d4ccbd' }),
+  P('eggchair', 12.6, 11.35, 0, { color: '#b58a55' }),
+  P('bbq', 20.45, 2.75, 270, { color: '#1e1f21' }),
+  P('grassplanter', 20.5, 4.6, 0, { color: '#d8d6d0' }),
+  P('grassplanter', 16.75, 11.7, 0, { color: '#d8d6d0' }),
+  P('plant', 17.0, 10.0, 0, { w: .7, d: .7, color: '#d8d6d0' }),
 ];

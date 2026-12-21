@@ -21,5 +21,35 @@ const X = {
     for (const z of [-d / 2 + .06, 0, d / 2 - .06]) box(g, .1, y, .1, m, w / 2 - .06, 0, z);
     for (const x of [-w / 2 + .05, w / 2 - .06]) box(g, .08, .2, d, m, x, y - .2, 0);
     for (let z = -d / 2 + .1; z <= d / 2 - .05; z += .45) box(g, w, .14, .045, m, 0, y, z); } },
+  // a hanging egg chair (the render's): rattan shell open at the front, grey cushion, on a curved stand from behind
+  eggchair: { name: 'Hanging egg chair', grp: 'Outdoor', w: 1.0, d: 1.0, h: 2.0, col: '#b58a55', build(g, w, d, it) {
+    const steel = mat('#3a3b3d', { roughness: .4, metalness: .6 }), cane = mat(it.color, { roughness: .9, side: THREE.DoubleSide }), pad = mat('#b9b9b6', { roughness: 1 });
+    add(g, new THREE.CylinderGeometry(.42, .42, .03, 28), steel, 0, .015, .02);
+    const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, .03, -.38), new THREE.Vector3(0, 1.2, -.5), new THREE.Vector3(0, 1.85, -.3), new THREE.Vector3(0, 1.95, 0)]);
+    add(g, new THREE.TubeGeometry(curve, 24, .025, 8), steel, 0, 0, 0);
+    add(g, new THREE.CylinderGeometry(.008, .008, .32, 6), steel, 0, 1.79, 0);
+    const shell = add(g, new THREE.SphereGeometry(.5, 28, 18, Math.PI * .35, Math.PI * 1.3, 0, Math.PI * .9), cane, 0, 1.0, 0); shell.rotation.y = Math.PI; shell.scale.set(1, 1.15, .9);
+    add(g, new THREE.SphereGeometry(.36, 20, 12), pad, 0, .82, -.04).scale.set(1, .45, .95);
+    add(g, new THREE.SphereGeometry(.2, 16, 10), mat('#5c5f63', { roughness: 1 }), .08, 1.05, -.22).scale.set(1, .8, .5); } },
+  // a kettle grill on a cart with a shelf
+  bbq: { name: 'Kettle grill', grp: 'Outdoor', w: 1.1, d: .6, h: 1.05, col: '#1e1f21', build(g, w, d, it) {
+    const k = mat(it.color, { roughness: .35, metalness: .3 }), steel = mat('#a7aaad', { roughness: .4, metalness: .6 }), shelf = mat('#e9e9e6', { roughness: .7 });
+    for (const [x, z] of [[-.45, -.22], [-.45, .22], [.2, -.22], [.2, .22]]) add(g, new THREE.CylinderGeometry(.018, .018, .75, 8), steel, x, .375, z);
+    box(g, .75, .03, .5, shelf, -.12, .1, 0); box(g, .4, .03, .5, shelf, -.33, .75, 0);
+    add(g, new THREE.SphereGeometry(.3, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), k, .2, .95, 0);
+    add(g, new THREE.SphereGeometry(.3, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), k, .2, .96, 0).scale.y = .8;
+    add(g, new THREE.CylinderGeometry(.04, .04, .03, 12), steel, .2, 1.2, 0); } },
+  // a big pale planter with ornamental grass, its plumes buff at the tips
+  grassplanter: { name: 'Planter with grass', grp: 'Outdoor', w: .7, d: .7, h: 1.6, col: '#d8d6d0', build(g, w, d, it) {
+    box(g, w, .6, d, mat(it.color, { roughness: .9 }), 0, 0, 0); box(g, w - .06, .02, d - .06, mat('#4a3b2e', { roughness: 1 }), 0, .58, 0);
+    const blade = mat('#8f9a5c', { roughness: 1, side: THREE.DoubleSide }), plume = mat('#d8cba4', { roughness: 1, side: THREE.DoubleSide });
+    let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 70; i++) { const h = .6 + r() * .55, p = new THREE.Group(); p.position.set((r() - .5) * (w - .15), .6, (r() - .5) * (d - .15)); p.rotation.set((r() - .5) * .7, r() * 6.3, (r() - .5) * .7); g.add(p);
+      add(p, new THREE.PlaneGeometry(.025, h), blade, 0, h / 2, 0); if (i % 3 === 0) add(p, new THREE.PlaneGeometry(.06, .3), plume, 0, h + .1, 0); } } },
+  // a low round table, a slice of wood on a dark base
+  roundtable: { name: 'Round coffee table', grp: 'Outdoor', w: .7, d: .7, h: .4, col: '#b8916a', build(g, w, d, it) {
+    add(g, new THREE.CylinderGeometry(w / 2, w / 2 - .02, .07, 32), mat(it.color, { roughness: .7 }), 0, .36, 0); add(g, new THREE.CylinderGeometry(.08, .14, .33, 16), mat('#3a3633', { roughness: .6 }), 0, .165, 0); } },
+  // a square upholstered pouf
+  pouf: { name: 'Pouf', grp: 'Outdoor', w: .75, d: .75, h: .4, col: '#d4ccbd', build(g, w, d, it) { box(g, w, .4, d, mat(it.color, { roughness: 1 }), 0, 0, 0); } },
 };
 for (const k in X) CAT[k] = X[k];
