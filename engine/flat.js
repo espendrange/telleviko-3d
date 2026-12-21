@@ -65,21 +65,22 @@ export function buildFlat(scene, geo, extra) {
     Wg.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); Wg.setAttribute('normal', new THREE.Float32BufferAttribute(N2, 3)); Wg.setAttribute('uv', new THREE.Float32BufferAttribute(U2, 2));
     const me = new THREE.Mesh(Wg, matList); me.castShadow = me.receiveShadow = true; walls.add(me); }
   for (const g of glassGeos) { const me = new THREE.Mesh(g, glassM); walls.add(me); }
-  // The terrace railing as in the renders: slim posts and a round handrail in the frames' red-brown, a sheet of glass
-  // between each pair of posts. The drawing gives it as a strip outline over the parapet: an inner and an outer path,
+  // The terrace railing as in the renders: sheets of faintly smoky glass between posts so slim they almost vanish, a
+  // light line along the glass's top edge, and a flat handrail in the frames' red-brown. The drawing gives it as a strip outline over the parapet: an inner and an outer path,
   // joined by the two end caps; the railing runs down the middle.
-  { const railM = mat(FRAME, { roughness: .42, metalness: .35 }), SPAN = 1.3;
-    const put = (geom, m, x, y, z, ry = 0) => { const me = new THREE.Mesh(geom, m); me.position.set(x, y, z); me.rotation.y = ry; me.castShadow = m !== GLASS; me.receiveShadow = true; walls.add(me); return me; };
+  { const railM = mat(FRAME, { roughness: .42, metalness: .35 }), SPAN = 1.3, edgeM = mat('#dfe6e3', { roughness: .2 }),
+      paneM = new THREE.MeshStandardMaterial({ color: '#7d8783', transparent: true, opacity: .22, roughness: .05, metalness: .1, depthWrite: false });
+    const put = (geom, m, x, y, z, ry = 0) => { const me = new THREE.Mesh(geom, m); me.position.set(x, y, z); me.rotation.y = ry; me.castShadow = !m.transparent; me.receiveShadow = true; walls.add(me); return me; };
     for (const [P, y0, y1] of railings) {
       const n = P.length / 2, A = P.slice(1, n + 1), Bp = [...P.slice(n + 1), P[0]].reverse(), C = A.map((a, i) => [(a[0] + Bp[i][0]) / 2, (a[1] + Bp[i][1]) / 2]);
-      const top = y1, base = y0, postG = new THREE.BoxGeometry(.05, top - base - .03, .05), knob = new THREE.SphereGeometry(.028, 12, 8);
+      const top = y1, base = y0, postG = new THREE.BoxGeometry(.012, top - base, .03);
       for (let i = 0; i < C.length - 1; i++) {
         const [ax, az] = C[i], [bx, bz] = C[i + 1], L = Math.hypot(bx - ax, bz - az), ry = -Math.atan2(bz - az, bx - ax), k = Math.max(1, Math.ceil(L / SPAN)), st = L / k;
-        const hr = new THREE.CylinderGeometry(.026, .026, L, 12); hr.rotateZ(Math.PI / 2); put(hr, railM, (ax + bx) / 2, top, (az + bz) / 2, ry);
-        for (let j = 0; j <= k; j++) { if (j === 0 && i > 0) continue; const t = j / k; put(postG, railM, ax + (bx - ax) * t, (base + top - .03) / 2, az + (bz - az) * t, ry); }
-        for (let j = 0; j < k; j++) { const t = (j + .5) / k; put(new THREE.BoxGeometry(st - .07, top - base - .1, .012), GLASS, ax + (bx - ax) * t, (base + top) / 2 - .03, az + (bz - az) * t, ry); }
+        put(new THREE.BoxGeometry(L + .07, .035, .07), railM, (ax + bx) / 2, top, (az + bz) / 2, ry);
+        put(new THREE.BoxGeometry(L, .012, .016), edgeM, (ax + bx) / 2, top - .07, (az + bz) / 2, ry);
+        for (let j = 0; j <= k; j++) { if (j === 0 && i > 0) continue; const t = j / k; put(postG, railM, ax + (bx - ax) * t, (base + top) / 2, az + (bz - az) * t, ry); }
+        for (let j = 0; j < k; j++) { const t = (j + .5) / k; put(new THREE.BoxGeometry(st - .024, top - base - .08, .012), paneM, ax + (bx - ax) * t, (base + top) / 2 - .01, az + (bz - az) * t, ry); }
       }
-      for (const [x, z] of C) put(knob, railM, x, top, z);
     } }
 
   /* windows and glazed doors: a pane in the middle of the wall and a dark frame round it */
