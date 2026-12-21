@@ -24,7 +24,7 @@ function around(t, perSide, ends, chair, type = 'chair', gap = .3) {
 }
 
 const KITCHEN = '#d8cbb8', WALNUT = '#6b4a31', WHITE = '#f1efe9', NAVY = { color: '#283453' };
-const table = { x: 14.25, z: 8.32, rot: 90, w: 2.2, d: .95 };
+const table = { x: 14.25, z: 7.92, rot: 90, w: 2.2, d: .95 };   // 40 cm north of the drawing's spot: the way from the living room out to the terrace runs past its south end
 const vanity1 = [5.65, 6.93, 0], vanity2 = [4.08, 8.78, 90];
 
 export const FURNITURE = [
