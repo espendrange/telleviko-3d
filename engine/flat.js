@@ -26,9 +26,11 @@ export function buildFlat(scene, geo, extra) {
 
   /* floors: oak indoors, beige Paleo tiles in the bathrooms, decking outside, concrete in the stores */
   const floors = new THREE.Group(); scene.add(floors);
+  // the deck boards run along the front wall, as the renders lay them
+  const deckTurn = (k, m) => { if (k !== 'deck') return m; const t = m.map.clone(); t.center.set(.5, .5); t.rotation = Math.PI / 2; t.needsUpdate = true; m.map = t; if (m.bumpMap) m.bumpMap = t; return m; };
   const FLOOR = { living: 'oak', bed: 'oak', hall: 'oak', wet: 'paleo', store: 'concrete', out: 'deck' };
   const floorMats = {};
-  for (const r of rooms) { const k = FLOOR[r.kind] || 'oak', m = floorMats[k] || (floorMats[k] = surfMat(k, k === 'deck' ? '#cf9d72' : k === 'oak' ? '#f0dcc4' : '#ffffff'));   // oak: the warm light oak of the prospectus
+  for (const r of rooms) { const k = FLOOR[r.kind] || 'oak', m = floorMats[k] || (floorMats[k] = deckTurn(k, surfMat(k, k === 'deck' ? '#cf9d72' : k === 'oak' ? '#f0dcc4' : '#ffffff')));   // oak: the warm light oak of the prospectus
     const g = new THREE.ShapeGeometry(shapeOf(r.poly)); g.rotateX(-Math.PI / 2); const me = new THREE.Mesh(g, m); me.position.y = r.kind === 'out' ? -.03 : .002; me.receiveShadow = true; me.userData.room = r; r.mesh = me; floors.add(me); }
   // under the floors, so there is no gap under thin walls or at the edges
   { const g = new THREE.ShapeGeometry(shapeOf(geo.foot)); g.rotateX(-Math.PI / 2); const me = new THREE.Mesh(g, mat('#b8b3aa')); me.position.y = -.05; me.receiveShadow = true; floors.add(me); }
@@ -175,11 +177,17 @@ export function buildFlat(scene, geo, extra) {
   const inset = (P0, d) => { const Pp = simple(P0); let A = 0; for (let i = 0; i < Pp.length; i++) { const [x0, z0] = Pp[i], [x1, z1] = Pp[(i + 1) % Pp.length]; A += x0 * z1 - x1 * z0; } const sg = A > 0 ? 1 : -1;
     return Pp.map((p, i) => { const a = Pp[(i + Pp.length - 1) % Pp.length], b = Pp[(i + 1) % Pp.length], nm = (u, v) => { const L = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1; return [-sg * (v[1] - u[1]) / L, sg * (v[0] - u[0]) / L]; };
       const n1 = nm(a, p), n2 = nm(p, b), m = [n1[0] + n2[0], n1[1] + n2[1]], dd = m[0] * n1[0] + m[1] * n1[1] || 1; const k = Math.min(Math.abs(d / dd), 1.5 * Math.abs(d)) * Math.sign(d / dd); return [p[0] + m[0] * k, p[1] + m[1] * k]; }); };
-  const sedum = mat('#7f8a4c', { roughness: 1 }), metal = mat('#9aa3a8', { roughness: .45, metalness: .3 });
+  const sedum = surfMat('sedum', '#ffffff'), metal = mat('#9aa3a8', { roughness: .45, metalness: .3 });
   ceiling.add(sided(slab(geo.roof, [], H, RT), sedum));
   const ring = sided(slab(geo.roof, [inset(geo.roof, .3)], RT, PT), metal); ceiling.add(ring);
   { const cp = new THREE.Mesh(slab(inset(geo.roof, -.03), [inset(geo.roof, .33)], PT, PT + .03), metal); cp.castShadow = cp.receiveShadow = true; ceiling.add(cp); }   // the cap, lapping the walls
-  const shed = geo.rooms.find(r => r.id === 'shed'); if (shed && shed.poly) { const m = new THREE.Mesh(slab(shed.poly.map(p => [p[0], p[1]]), [], 2.3, 2.4), mat(ROOF)); m.castShadow = true; walls.add(m); }
+  // the outdoor store is part of the box in the renders: clad up to the parapet, capped
+  const shed = geo.rooms.find(r => r.id === 'shed'); if (shed && shed.poly) { const xs = shed.poly.map(p => p[0]), zs = shed.poly.map(p => p[1]), x0 = Math.min(...xs) - .1, x1 = Math.max(...xs) + .1, z0 = Math.min(...zs) - .1, z1 = Math.max(...zs) + .1;
+    ceiling.add(sided(slab([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], [], 2.3, PT + .03), metal)); }
+  // a skylight on the roof over the hall: a low upstand with a clear dome
+  { const sk = new THREE.Group(); sk.position.set(6.9, RT, 8.3); ceiling.add(sk);
+    const up = new THREE.Mesh(new THREE.BoxGeometry(1.3, .35, 1.3), metal); up.position.y = .175; up.castShadow = true; sk.add(up);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(.55, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#cfe6f0', transparent: true, opacity: .55, roughness: .05 })); dome.position.y = .35; dome.scale.y = .45; sk.add(dome); }
 
   if (extra.balcony) { const P = extra.balcony.poly, slabM = new THREE.Mesh(slab(P, [], -.3, -.03), [mat('#55595c'), facade]); slabM.castShadow = slabM.receiveShadow = true; walls.add(slabM);
     for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], L = Math.hypot(bx - ax, bz - az), ry = -Math.atan2(bz - az, bx - ax);

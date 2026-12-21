@@ -85,7 +85,7 @@ export function tellevikoBlocks(site, u) {
   const capMesh = (list, m) => { const geos = list.map(({ P, y }) => { const sh = new THREE.Shape(ccw(P).map(([e, n]) => new THREE.Vector2(e, n))), G = new THREE.ShapeGeometry(sh); G.rotateX(-Math.PI / 2); G.translate(0, y, 0); return G; });
     if (!geos.length) return; const me = new THREE.Mesh(THREE.mergeGeometries(geos), m); me.receiveShadow = true; me.castShadow = true; g.add(me); };
   capMesh(flats.roof, new THREE.MeshStandardMaterial({ color: '#4a4c4e', roughness: .9 }));
-  capMesh(flats.sedum, new THREE.MeshStandardMaterial({ color: '#6f7a45', roughness: 1 }));   // sedum roofs (the prospectus)
+  capMesh(flats.sedum, surfMat('sedum', '#ffffff'));   // sedum roofs (the prospectus)
   capMesh(flats.deck, new THREE.MeshStandardMaterial({ color: '#8f8a82', roughness: .9 }));
   const partMesh = (list, m, shadow) => { if (!list.length) return; const me = new THREE.Mesh(THREE.mergeGeometries(list), m); me.castShadow = shadow; me.receiveShadow = true; g.add(me); };
   partMesh(parts.slab, new THREE.MeshStandardMaterial({ color: '#d9d6cf', roughness: .8 }), true);

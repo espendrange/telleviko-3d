@@ -17,13 +17,16 @@ const X = {
     box(b, w - .08, .03, back, wood, 0, 0, -back / 2); box(b, w - .1, .06, back - .04, pad, 0, .03, -back / 2); } },
   // a pergola: posts on its open (+x) side, beams on both long sides, slats across at 45 cm, 2.45 m up
   pergola: { name: 'Pergola', grp: 'Outdoor', w: 2.9, d: 6.1, h: 2.6, pass: true, flat: true, col: '#6e5a48', build(g, w, d, it) {
-    const m = mat(it.color, { roughness: .85 }), y = 2.45;
-    for (const z of [-d / 2 + .06, 0, d / 2 - .06]) box(g, .1, y, .1, m, w / 2 - .06, 0, z);
-    for (const x of [-w / 2 + .05, w / 2 - .06]) box(g, .08, .2, d, m, x, y - .2, 0);
-    for (let z = -d / 2 + .1; z <= d / 2 - .05; z += .45) box(g, w, .14, .045, m, 0, y, z); } },
+    const m = mat(it.color, { roughness: .85 }), y = 2.4, px = w / 2 - .45;
+    for (const z of [-d / 2 + .3, 0, d / 2 - .3]) box(g, .12, y, .12, m, px, 0, z);
+    box(g, .1, .24, d, m, -w / 2 + .05, y - .1, 0); box(g, .12, .24, d, m, px, y - .1, 0);
+    for (let z = -d / 2 + .1; z <= d / 2 - .05; z += .6) box(g, w, .22, .08, m, 0, y + .14, z);
+    // it.flowers: a climbing bougainvillea-like plant over the corner at -z
+    if (it.flowers) { let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, leaf = mat('#3f6a2e', { roughness: 1 }), fl = [mat('#c060c8', { roughness: .9 }), mat('#d58ad8', { roughness: .9 }), mat('#a04fb0', { roughness: .9 })];
+      for (let i = 0; i < 160; i++) { const x = px + (r() - .35) * 1.3, z = -d / 2 + .3 + (r() - .5) * 1.0, yy = y + .12 + r() * .3 - (i < 50 ? r() * 1.9 : 0); add(g, new THREE.IcosahedronGeometry(.035 + r() * .045, 0), i % 5 < 3 ? leaf : fl[i % 3], x, yy, z); } } } },
   // a hanging egg chair (the render's): rattan shell open at the front, grey cushion, on a curved stand from behind
   eggchair: { name: 'Hanging egg chair', grp: 'Outdoor', w: 1.0, d: 1.0, h: 2.0, col: '#b58a55', build(g, w, d, it) {
-    const steel = mat('#3a3b3d', { roughness: .4, metalness: .6 }), cane = mat(it.color, { roughness: .9, side: THREE.DoubleSide }), pad = mat('#b9b9b6', { roughness: 1 });
+    const steel = mat('#3a3b3d', { roughness: .4, metalness: .6 }), cane = mat(it.color, { roughness: .9, side: THREE.DoubleSide, transparent: true, opacity: .9 }), pad = mat('#b9b9b6', { roughness: 1 });
     add(g, new THREE.CylinderGeometry(.42, .42, .03, 28), steel, 0, .015, .02);
     const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, .03, -.38), new THREE.Vector3(0, 1.2, -.5), new THREE.Vector3(0, 1.85, -.3), new THREE.Vector3(0, 1.95, 0)]);
     add(g, new THREE.TubeGeometry(curve, 24, .025, 8), steel, 0, 0, 0);

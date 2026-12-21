@@ -96,6 +96,11 @@ export const SURF = {
       for (let k = 0; k < 160; k++) { const x = i * t + 2 + R() * (t - 4), y = j * t + 2 + R() * (t - 4), r = 20 + R() * 70; c.fillStyle = `hsla(36,16%,${R() < .5 ? 72 : 82}%,${.012 + R() * .02})`; c.beginPath(); c.arc(x, y, Math.min(r, x - i * t - 2, i * t + t - 2 - x, y - j * t - 2, j * t + t - 2 - y), 0, 7); c.fill(); } }
     grain(c, S, R, 5); } },
   carpet: { m: 1, S: 512, rough: .97, bump: .006, draw(c, S, R) { c.fillStyle = '#b8b2a6'; c.fillRect(0, 0, S, S); grain(c, S, R, 40); } },
+  // a sedum roof in autumn, as the renders: green with drifts of orange and rust red
+  sedum: { m: 6, S: 512, rough: 1, bump: .03, draw(c, S, R) { c.fillStyle = '#6f7d3e'; c.fillRect(0, 0, S, S);
+    for (let i = 0; i < 420; i++) { const k = R(); c.fillStyle = k < .6 ? `hsla(${70 + R() * 20},${30 + R() * 15}%,${28 + R() * 14}%,.45)` : k < .85 ? `hsla(${30 + R() * 10},${45 + R() * 15}%,${40 + R() * 10}%,.28)` : `hsla(${10 + R() * 10},${40 + R() * 15}%,${34 + R() * 8}%,.25)`;
+      const x = R() * S, y = R() * S, r = 3 + R() * 12; for (const dx of [0, -S, S]) for (const dy of [0, -S, S]) { c.beginPath(); c.ellipse(x + dx, y + dy, r * 1.3, r, R() * 3, 0, 7); c.fill(); } }
+    grain(c, S, R, 30); } },
   // narrow vertical planks, the cladding round the roof terraces in the renders
   planks: { m: 3, S: 512, rough: .8, bump: .025, draw(c, S, R) { const n = 30, w = S / n; for (let i = 0; i < n; i++) { c.fillStyle = `hsl(${26 + R() * 5},${14 + R() * 8}%,${70 + R() * 10}%)`; c.fillRect(i * w, 0, w, S); c.fillStyle = 'rgba(40,28,20,.45)'; c.fillRect(i * w, 0, 1.5, S); } grain(c, S, R, 12); } },
   // fibre-cement panels as the Telleviko renders: 0.6 m wide, 1.2-3 m tall, staggered, thin dark joints, a mottled concrete-like face

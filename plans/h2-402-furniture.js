@@ -97,11 +97,11 @@ export const FURNITURE = [
 
   /* roof terrace as the developer's render of this flat: a pergola over the sliding doors, a lounge corner in the middle facing
      the fjord with a pouf and a round table, a hanging egg chair in the passage, the grill in the north corner, grass in planters */
-  P('pergola', 17.67, 8.6, 0, { w: 3.0, d: 3.8, color: '#5e4e44' }),
-  P('cornersofa', 19.25, 8.7, 270, { w: 2.6, d: 1.7, chaise: 'right', color: '#d4ccbd' }),
+  P('pergola', 17.67, 8.1, 0, { w: 3.0, d: 4.4, color: '#55473f', flowers: true }),
+  P('cornersofa', 19.25, 8.7, 270, { w: 2.6, d: 1.7, chaise: 'right', color: '#bfb6a6' }),
   P('roundtable', 20.35, 8.1, 0, { color: '#b8916a' }),
-  P('pouf', 19.45, 6.55, 0, { color: '#d4ccbd' }),
-  P('eggchair', 12.6, 11.35, 0, { color: '#b58a55' }),
+  P('pouf', 19.45, 6.55, 0, { color: '#bfb6a6' }),
+  P('eggchair', 12.6, 11.35, 0, { color: '#c9a777' }),
   P('bbq', 20.45, 2.75, 270, { color: '#1e1f21' }),
   P('grassplanter', 20.5, 4.6, 0, { color: '#d8d6d0' }),
   P('grassplanter', 16.75, 11.7, 0, { color: '#d8d6d0' }),
