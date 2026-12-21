@@ -5,7 +5,7 @@ import * as THREE from '../engine/three.js';
 import { createStage } from '../engine/stage.js';
 import { buildSite } from '../engine/site.js';
 import { buildFlat, slab } from '../engine/flat.js';
-import { surfMat, mat } from '../engine/materials.js';
+import { surfMat, mat, setFurnishing } from '../engine/materials.js';
 import { esc } from '../engine/util.js';
 import { SITE, VIEWS, SPAWN, BALCONY, LANDING, PAINTS, ROOM_PAINT } from '../plans/h2-402.js';
 import { CAT, ctx } from '../catalog/telleviko.js';
@@ -29,7 +29,7 @@ const winLight = windowLights(scene, geo, B.roomAt, r => r.kind !== 'out');
 ctx.H = H;
 const furn = new THREE.Group(), hanging = [], WALL_SEGS = B.SEG.length; scene.add(furn);
 for (const it of FURNITURE) { const c = CAT[it.type]; if (!c) { console.warn('no catalogue type', it.type); continue; }
-  const w = it.w ?? c.w, d = it.d ?? c.d, g = new THREE.Group(), inner = new THREE.Group(); c.build(inner, w, d, { color: c.col, ...it }, c.h); g.add(inner); g.userData.type = it.type;
+  const w = it.w ?? c.w, d = it.d ?? c.d, g = new THREE.Group(), inner = new THREE.Group(); setFurnishing(true); c.build(inner, w, d, { color: c.col, ...it }, c.h); setFurnishing(false); g.add(inner); g.userData.type = it.type;
   g.position.set(it.x, it.y || 0, it.z); g.rotation.y = -it.rot * Math.PI / 180; furn.add(g); if (c.h > 2) hanging.push(g);
   if (c.pass || c.flat || c.h < .3) continue;
   const a = -it.rot * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), q = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([lx, lz]) => [it.x + lx * ca + lz * sa, it.z - lx * sa + lz * ca]);
@@ -173,7 +173,8 @@ let last = performance.now();
 function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (mode === 'walk') stepPlayer(dt); else if (mode === 'overview') cP.update(); else cO.update();
   lamps.update(mode === 'walk' ? eye.position : (mode === 'plan' ? cO.target : cP.target), mode === 'walk' && player.room && player.room.kind !== 'out' ? roomAhead() : null, dt, mode === 'walk' && player.room && player.room.kind !== 'out' ? player.room.id : undefined);
-  winLight.update(mode === 'walk' && player.room && player.room.kind !== 'out' ? player.room.id : null, stage.state.day);
+  const wr = mode !== 'walk' ? null : player.room ? (player.room.kind === 'out' ? null : player.room.id) : undefined;
+  if (winLight.update(wr, stage.state.day, dt)) stage.invalidate();
   stage.frame(cam); placeLabels(); compass(); }
 requestAnimationFrame(loop);
 

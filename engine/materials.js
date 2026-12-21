@@ -8,10 +8,13 @@ export const lin = c => new THREE.Color(c);
 export const setCol = (m, c) => { m.color.set(c); };
 
 const cache = {};
+// detail is guessed only while furniture is built: on the site's terrain and blocks it cost a lot of pixels for nothing
+let furnishing = false;
+export const setFurnishing = on => { furnishing = on; };
 export function mat(c, o = {}) {
-  const k = c + JSON.stringify(o);
+  const k = c + JSON.stringify(o) + (furnishing ? '+' : '');
   if (!cache[k]) {
-    const { detail, ...p } = o, kind = detail || guessDetail(c, Object.assign({ roughness: .82, metalness: 0 }, p));
+    const { detail, ...p } = o, kind = detail || (furnishing ? guessDetail(c, Object.assign({ roughness: .82, metalness: 0 }, p)) : 'none');
     const m = kind === 'fabric' ? new THREE.MeshPhysicalMaterial(Object.assign({ roughness: .82, metalness: 0, sheen: .6, sheenRoughness: .75 }, p)) : new THREE.MeshStandardMaterial(Object.assign({ roughness: .82, metalness: 0 }, p));
     m.color = lin(c); if (kind === 'fabric') m.sheenColor = lin(c).lerp(new THREE.Color(1, 1, 1), .35);
     if (kind !== 'none') addDetail(m, kind); cache[k] = m; }

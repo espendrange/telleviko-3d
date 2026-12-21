@@ -7,9 +7,9 @@
 // rooms never recompiles a shader.
 import * as THREE from './three.js';
 
-const N = 3, SKY = new THREE.Color('#dfe7f0');
+const N = 2, SKY = new THREE.Color('#dfe7f0');
 // nits per unit of daylight: tuned by eye so the wall facing a window reads about a stop brighter than the far wall
-const K = 8;
+const K = 9;
 
 export function windowLights(scene, geo, roomAt, indoor) {
   THREE.RectAreaLightUniformsLib.init();
@@ -25,16 +25,21 @@ export function windowLights(scene, geo, roomAt, indoor) {
     const off = o.t / 2 + .02, y0 = Math.max(o.sill, .05);
     wins.push({ room: r.id, x: m[0] + s * n[0] * off, z: m[1] + s * n[1] * off, nx: s * n[0], nz: s * n[1], w: o.w, h: o.head - y0, y: (y0 + o.head) / 2 });
   }
-  let room;
+  // a change of room fades the lights out, moves them and fades them in: a jump read as flicker at doorways
+  let room, want, level = 0;
+  const place = id => { const mine = wins.filter(w => w.room === id).sort((a, b) => b.w * b.h - a.w * a.h);
+    lights.forEach((L, i) => { const w = mine[i]; L.userData.on = !!w; if (!w) return;
+      L.width = w.w; L.height = w.h; L.position.set(w.x, w.y, w.z); L.lookAt(w.x + w.nx, w.y, w.z + w.nz); }); };
   return {
-    // room: the id of the room you stand in, or null (outdoors, or not walking); day: the scene's daylight, 0-1
-    update(roomId, day) {
-      if (roomId !== room) {
-        room = roomId; const mine = wins.filter(w => w.room === roomId).sort((a, b) => b.w * b.h - a.w * a.h);
-        lights.forEach((L, i) => { const w = mine[i]; L.userData.on = !!w; if (!w) return;
-          L.width = w.w; L.height = w.h; L.position.set(w.x, w.y, w.z); L.lookAt(w.x + w.nx, w.y, w.z + w.nz); });
-      }
-      for (const L of lights) L.intensity = L.userData.on ? K * day : 0;
+    // room: the id of the room you stand in, or undefined when in a doorway (keep the last), or null (outdoors, not walking);
+    // day: the scene's daylight, 0-1. Returns whether it is still fading (the caller keeps drawing).
+    update(roomId, day, dt) {
+      if (roomId !== undefined) want = roomId;
+      const goal = want === room && room ? 1 : 0;
+      level = goal > level ? Math.min(goal, level + dt * 2.5) : Math.max(goal, level - dt * 4);
+      if (level === 0 && want !== room) { room = want; if (room) place(room); }
+      for (const L of lights) L.intensity = L.userData.on ? K * day * level * level : 0;
+      return level !== (want === room && room ? 1 : 0) || want !== room;
     },
   };
 }
