@@ -17,7 +17,9 @@ import { createTapWalk } from './tapwalk.js';
 import { createLamps } from './lamps.js';
 import { windowLights } from '../engine/windowlight.js';
 import { buildFrontDoor } from './frontdoor.js';
-import { mergeByMaterial } from '../engine/merge.js';   // the softer builds replace the block ones
+import { mergeByMaterial } from '../engine/merge.js';
+import { applyBake } from '../engine/baked.js';
+import { lightColor, kelvin } from '../engine/lights.js';   // the softer builds replace the block ones
 import { FURNITURE } from '../plans/h2-402-furniture.js';
 
 const $ = id => document.getElementById(id);
@@ -52,6 +54,10 @@ let painted = true;
 // tiled walls (the bathrooms) keep their tiles
 function applyPaint() { for (const id in B.paint) { if (B.paint[id].map) continue; const p = painted && PAINTS[ROOM_PAINT[id]], hex = p ? p.hex : '#f2f0eb'; B.paint[id].color.set(hex); const c = B.ceilPaint[id]; if (c) { c.color.set(hex); c.emissive.set(hex); } } stage.invalidate(true); }
 applyPaint();
+// baked light on the walls, floors and ceilings (engine/baked.js); ?nobake shows the live lighting alone
+const BAKE_K = { sky: 5, lamp: .3, comp: .5, dayLamp: .45 }, lampTint = new THREE.Color();
+let baked = null;
+const bakeReady = location.search.includes('nobake') ? Promise.resolve() : applyBake(B).then(b => { baked = b; if (b) { applyPaint(); stage.invalidate(true); } }).catch(e => console.warn('bake', e));
 $('wPaint').onclick = () => { painted = !painted; applyPaint(); $('wPaint').classList.toggle('on', painted); $('wPaint').textContent = painted ? 'Chosen colours' : 'White walls'; };
 $('wFurn').onclick = () => { furnished = !furnished; furn.visible = furnished; furnSegs(furnished); $('wFurn').classList.toggle('on', furnished); $('wFurn').textContent = furnished ? 'Furnished' : 'Empty'; stage.invalidate(true); };
 
@@ -191,6 +197,8 @@ function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now 
   lamps.update(mode === 'walk' ? eye.position : (mode === 'plan' ? cO.target : cP.target), ahead, dt, indoors ? player.room.id : undefined);
   const wr = mode !== 'walk' ? null : player.room ? (player.room.kind === 'out' ? null : player.room.id) : undefined;
   if (winLight.update(wr, stage.state.day, dt, ahead)) stage.invalidate();
+  // the lamps: full at night, a warm accent by day, coloured by the eye's white balance (as engine/lights.js does)
+  if (baked) { const d = stage.state.day; baked.set(BAKE_K.sky * d, BAKE_K.lamp * Math.max(BAKE_K.dayLamp, 1 - d), lightColor(2700, kelvin(2900 + 2200 * d), lampTint), BAKE_K.comp); }
   if (door.update(player.x, player.z, dt)) stage.invalidate(true);
   stage.frame(cam); placeLabels(); compass(); }
 requestAnimationFrame(loop);
@@ -198,7 +206,7 @@ requestAnimationFrame(loop);
 // for tools/shot.mjs: stand somewhere and say when the picture is ready
 window.Telleviko = { lamps: () => lamps.debug(), aerial: (px, py, pz, tx, tz) => { setMode('overview'); persp.position.set(px, py, pz); cP.target.set(tx, 0, tz); cP.update(); stage.invalidate(true); }, tapWhy: () => tapWalk.why, tapPath: () => tapWalk.path(), walkTo: (x, z) => { const t = performance.now(), ok = tapWalk.go(x, z); return [ok, tapWalk.why, Math.round(performance.now() - t) + 'ms']; }, goTo: (id, yaw) => { const v = typeof id === 'object' ? { id: 'here', pitch: 0, ...id } : VIEWS.find(v => v.id === id); goTo(yaw === undefined ? v : { ...v, yaw }); }, where: () => [+player.x.toFixed(2), +player.z.toFixed(2), (player.room || {}).id, +player.yaw.toFixed(2)], light: () => stage.debug(), look: pitch => { player.pitch = pitch; },
   pick: (px, py) => { const rc = new THREE.Raycaster(), v = new THREE.Vector2(px / innerWidth * 2 - 1, -(py / innerHeight) * 2 + 1); rc.setFromCamera(v, cam);
-    return rc.intersectObjects(scene.children, true).slice(0, 3).map(h => { let o = h.object, path = []; while (o) { path.push((o.name || o.type) + (o.isInstancedMesh ? '#' + h.instanceId : '')); o = o.parent; } return { d: +h.distance.toFixed(1), p: h.point.toArray().map(v => +v.toFixed(1)), path: path.slice(0, 4).join('<'), geo: h.object.geometry.type, mat: h.object.material?.type || (h.object.material?.[0]?.type) }; }); }, setMode, setTime: (m, h) => { $('month').value = m; $('hour').value = h; setTime(); }, ready: land.ready,
+    return rc.intersectObjects(scene.children, true).slice(0, 3).map(h => { let o = h.object, path = []; while (o) { path.push((o.name || o.type) + (o.isInstancedMesh ? '#' + h.instanceId : '')); o = o.parent; } return { d: +h.distance.toFixed(1), p: h.point.toArray().map(v => +v.toFixed(1)), path: path.slice(0, 4).join('<'), geo: h.object.geometry.type, mat: h.object.material?.type || (h.object.material?.[0]?.type) }; }); }, setMode, setTime: (m, h) => { $('month').value = m; $('hour').value = h; setTime(); }, ready: Promise.all([land.ready, bakeReady]), bakeK: BAKE_K,
   overview: (x, y, z, tx = CEN.x, tz = CEN.z) => { setMode('overview'); persp.position.set(x, y, z); cP.target.set(tx, 0, tz); cP.update(); }, walls: full => (full ? $('wFull') : $('wCut')).click(),
   walk: (x0, z0, x1, z1) => { const p = { x: x0, z: z0 }; player.safe = [x0, z0]; const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / .04);
     for (let i = 1; i <= n; i++) { p.x += (x1 - x0) / n; p.z += (z1 - z0) / n; resolve(p, player.r); } return [p.x, p.z, (B.roomAt(p.x, p.z) || {}).id]; },
@@ -214,4 +222,25 @@ window.Telleviko.bench = (n = 30, hide = []) => {
   for (const o of off) o.visible = true; stage.invalidate(true);
   const count = {}; scene.traverse(o => { if (o.isLight && o.visible) count[o.type] = (count[o.type] || 0) + 1; });
   return { ms: +ms.toFixed(2), lights: count, light: stage.debug() };
+};
+// for tools/bake-export.mjs: the scene as the bake needs it. Receivers: the baked triangles with their place in the
+// lightmap; occluders: everything else that stops or bounces light indoors (furniture, the rest of the building),
+// glass and the landscape left out; lights: the lamps. Colours linear, metres, three.js axes.
+window.Telleviko.bakeExport = async () => {
+  const { bakeTargets, layoutLightmap } = await import('../engine/lightmap.js');
+  const targets = bakeTargets(B), info = layoutLightmap(targets), col = m => { const c = m.color.clone(); if (m.map) c.multiplyScalar(.8); return [c.r, c.g, c.b].map(v => +v.toFixed(3)); };
+  const r3 = v => Math.round(v * 1000) / 1000, receivers = [], occluders = [], seen = new Set();
+  for (const t of targets) { seen.add(t.me); const ms = [].concat(t.me.material), g = t.me.geometry, matOf = new Int32Array(t.tris.length); for (const gr of g.groups) for (let i = gr.start / 3; i < (gr.start + gr.count) / 3; i++) matOf[i] = gr.materialIndex;
+    const P = [], U = [], C = [], O = [], OC = [];
+    t.tris.forEach((tr, i) => { const c = col(ms[matOf[i]] || ms[0]); if (tr.uv) { P.push(...tr.p.flat().map(r3)); U.push(...tr.uv.flat().map(v => +v.toFixed(6))); C.push(c); } else { O.push(...tr.p.flat().map(r3)); OC.push(c); } });
+    if (P.length) receivers.push({ P, U, C }); if (O.length) occluders.push({ P: O, C: OC }); }
+  const v = new THREE.Vector3();
+  for (const root of [B.walls, B.ceiling, B.floors, furn, door.group]) root.traverse(me => {
+    if (!me.isMesh || seen.has(me) || me.isInstancedMesh) return; for (let o = me; o; o = o.parent) if (!o.visible && o !== B.ceiling && o !== door.group) return;
+    const ms = [].concat(me.material); if (ms.every(m => m.transparent || !m.color)) return; me.updateWorldMatrix(true, false);
+    const g = me.geometry.index ? me.geometry.toNonIndexed() : me.geometry, Pa = g.attributes.position, n = Pa.count / 3, matOf = new Int32Array(n); for (const gr of g.groups) for (let i = gr.start / 3; i < (gr.start + gr.count) / 3; i++) matOf[i] = gr.materialIndex;
+    const P = [], C = []; for (let i = 0; i < n; i++) { const m = ms[matOf[i]] || ms[0]; if (m.transparent || !m.color) continue; for (let k = 0; k < 3; k++) { v.fromBufferAttribute(Pa, i * 3 + k).applyMatrix4(me.matrixWorld); P.push(r3(v.x), r3(v.y), r3(v.z)); } C.push(col(m)); }
+    if (P.length) occluders.push({ P, C, glow: ms.some(m => m.emissive && m.emissive.getHex() && m.emissiveIntensity > .5) }); });
+  const lights = lamps.emitters().map(e => ({ x: r3(e.x), y: r3(e.y), z: r3(e.z), lm: e.full ?? e.lm, k: e.k, kind: e.kind, angle: e.angle || 0 }));
+  return JSON.stringify({ size: 2048, ...info, receivers, occluders, lights });
 };

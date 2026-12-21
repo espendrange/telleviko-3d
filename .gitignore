@@ -3,3 +3,7 @@ shots/
 tools/site/cache/
 refs/
 gift/
+
+# bake intermediates: tools/bake-all.sh makes them; only the .webp and .json are served
+bake/scene.json
+bake/*.png
