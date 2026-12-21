@@ -17,12 +17,17 @@ export function buildFrontDoor(scene, geo, B, LANDING, H) {
   const xs = LANDING.map(p => p[0]), zs = LANDING.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
   const floorM = mat('#a19d96', { roughness: .6 }), wallM = paintMat('#ecebe6'); mats.push(floorM, wallM);
   boxAt(floorM, x1 - x0 + .2, .04, z1 - z0 + .3, (x0 + x1) / 2, -.02, (z0 + z1) / 2 + .1);
-  boxAt(wallM, x1 - x0 + .2, H, .1, (x0 + x1) / 2, H / 2, z0 - .05);
-  for (const x of [x0 - .05, x1 + .05]) boxAt(wallM, .1, H, z1 - z0 + .3, x, H / 2, (z0 + z1) / 2 + .1);
+  // the walls stand 4 cm inside the landing's outline: the neighbouring block's clad sides end on that outline, and a
+  // painted face in the same plane fought them (a flickering hatch)
+  const IN = .04;
+  boxAt(wallM, x1 - x0 + .2, H, .1, (x0 + x1) / 2, H / 2, z0 - .05 + IN);
+  for (const [x, s] of [[x0, 1], [x1, -1]]) boxAt(wallM, .1, H, z1 - z0 + .3, x - s * .05 + s * IN, H / 2, (z0 + z1) / 2 + .1);
   const zf = o.a[1] - o.t / 2 - .006, ua = Math.min(o.a[0], o.b[0]), ub = Math.max(o.a[0], o.b[0]);
   boxAt(wallM, ua - x0, H, .012, (x0 + ua) / 2, H / 2, zf); boxAt(wallM, x1 - ub, H, .012, (ub + x1) / 2, H / 2, zf);
   boxAt(wallM, ub - ua, H - o.head, .012, (ua + ub) / 2, o.head + (H - o.head) / 2, zf);
   B.SEG.push([x0, z0, x1, z0], [x0, z0, x0, z1], [x1, z0, x1, z1]);
+  // its own painted ceiling just under the old slab, which is lit as outdoors and read cold blue
+  boxAt(wallM, x1 - x0, .01, z1 - z0 + .1, (x0 + x1) / 2, H - .012, (z0 + z1) / 2 + .05);
   // a round ceiling light over the door: the landing has no window, and lit only by the rooms' fill it read muddy
   const lamp = new THREE.Mesh(new THREE.CylinderGeometry(.18, .18, .05, 32), new THREE.MeshStandardMaterial({ color: '#fffaf0', emissive: '#fff3dc', emissiveIntensity: 1.2 }));
   lamp.position.set((o.a[0] + o.b[0]) / 2, H - .025, (z0 + z1) / 2); g.add(lamp);
