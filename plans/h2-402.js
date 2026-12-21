@@ -72,6 +72,7 @@ export const SITE = { lat: 60.1760, lon: 5.4600, tz: 1, dst: true, north: 45.3 }
 export const CORE = [];
 // places to stand: x, z in drawing metres; yaw in radians, 0 looks up the drawing, positive turns left; pitch in radians
 export const VIEWS = [
+  { id: 'landing', name: 'Outside the front door', x: 6.85, z: 5.2, yaw: 3.14, pitch: -0.12 },
   { id: 'terrace', name: 'Roof terrace: the view', x: 19.6, z: 9.2, yaw: -2.05, pitch: -0.06 },
   { id: 'terrace-door', name: 'Out the terrace door', x: 15.45, z: 9.6, yaw: -1.57, pitch: -0.05 },
   { id: 'living', name: 'Living room', x: 10.3, z: 9.2, yaw: 2.8, pitch: -0.12 },
@@ -82,7 +83,7 @@ export const VIEWS = [
   { id: 'bathroom', name: 'Bathroom', x: 5.44, z: 7.07, yaw: 3.14, pitch: -0.35 },
   { id: 'ensuite', name: 'En-suite bathroom', x: 2.83, z: 8.91, yaw: 0, pitch: -0.3 },
 ];
-export const SPAWN = VIEWS[5];
+export const SPAWN = VIEWS[0];   // the visit starts on the landing, at the front door
 
 // Wall colours the buyers chose (Dec 2026): Jotun 1931 Kokos in the hall and the living room, Jotun 1140 Sand in
 // the bedrooms. Hex values are Jotun's on-screen approximations (paintdb.com); the real paint reads warmer in daylight.

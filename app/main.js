@@ -15,7 +15,8 @@ import '../catalog/terrace.js';
 import '../catalog/decor.js';
 import { createTapWalk } from './tapwalk.js';
 import { createLamps } from './lamps.js';
-import { windowLights } from '../engine/windowlight.js';   // the softer builds replace the block ones
+import { windowLights } from '../engine/windowlight.js';
+import { buildFrontDoor } from './frontdoor.js';   // the softer builds replace the block ones
 import { FURNITURE } from '../plans/h2-402-furniture.js';
 
 const $ = id => document.getElementById(id);
@@ -35,8 +36,9 @@ for (const it of FURNITURE) { const c = CAT[it.type]; if (!c) { console.warn('no
   if (c.pass || c.flat || c.h < .3) continue;
   const a = -it.rot * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), q = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([lx, lz]) => [it.x + lx * ca + lz * sa, it.z - lx * sa + lz * ca]);
   for (let i = 0; i < 4; i++) B.SEG.push([...q[i], ...q[(i + 1) % 4]]); }
+const door = buildFrontDoor(scene, geo, B, LANDING, H);
 // what stands indoors is lit as the rooms are, also when you look in from the terrace
-{ const inside = new Set(B.inside); for (const g of furn.children) { const r = B.roomAt(g.position.x, g.position.z); if (!r || r.kind === 'out') continue;
+{ const inside = new Set([...B.inside, ...door.mats]); for (const g of furn.children) { const r = B.roomAt(g.position.x, g.position.z); if (!r || r.kind === 'out') continue;
     g.traverse(o => { if (o.material) for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial) inside.add(m); }); }
   stage.setInsideMaterials(inside); }
 const lamps = createLamps({ scene, stage, B, furn, H });
@@ -103,14 +105,15 @@ const keys = {};
 function pushSeg(p, ax, az, bx, bz, r) { const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1e-9; let t = ((p.x - ax) * dx + (p.z - az) * dz) / L; t = t < 0 ? 0 : t > 1 ? 1 : t;
   const qx = ax + t * dx, qz = az + t * dz, ex = p.x - qx, ez = p.z - qz, d = Math.hypot(ex, ez); if (d < r && d > 1e-6) { p.x += ex / d * (r - d); p.z += ez / d * (r - d); } }
 function resolve(p, r) { for (let i = 0; i < 3; i++) for (const s of B.SEG) { if (Math.abs(s[0] - p.x) > 4 && Math.abs(s[2] - p.x) > 4) continue; pushSeg(p, s[0], s[1], s[2], s[3], r); }
+  const ds = door.closedSeg(); if (ds) pushSeg(p, ...ds, r);
   if (!inside(p.x, p.z)) { p.x = player.safe[0]; p.z = player.safe[1]; } else player.safe = [p.x, p.z]; }
 // a doorway lies in the wall's thickness, in no room: standing in a door or an open sliding door is allowed too
 const WAYS = geo.openings.filter(o => o.sill < .05);
 function inDoorway(x, z) { for (const o of WAYS) { const [ax, az] = o.a, [bx, bz] = o.b, dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
     const t = ((x - ax) * dx + (z - az) * dz) / (L * L), d = Math.abs((x - ax) * dz - (z - az) * dx) / L; if (t > 0 && t < 1 && d < o.t / 2 + .35) return true; } return false; }
-const inside = (x, z) => !!B.roomAt(x, z) || inDoorway(x, z);
+const inside = (x, z) => !!B.roomAt(x, z) || inDoorway(x, z) || door.onLanding(x, z);
 const touch = { move: null, look: null, mx: 0, mz: 0 };
-const tapWalk = createTapWalk({ scene, B, inside, targets: () => [B.floors, furn, B.walls], player });
+const tapWalk = createTapWalk({ scene, B, inside, targets: () => [B.floors, furn, B.walls, door.group], player, redirect: p => door.redirect(p) });
 function stepPlayer(dt) {
   let mx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + touch.mx, mz = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) + touch.mz;
   const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
@@ -155,6 +158,7 @@ function setMode(m) { if (m === mode) return; if (mode === 'walk' && document.po
   cam = m === 'plan' ? ortho : m === 'walk' ? eye : persp; cP.enabled = m === 'overview'; cO.enabled = m === 'plan';
   ['Over', 'Plan', 'Walk'].forEach(k => $('m' + k).classList.toggle('on', m === (k === 'Over' ? 'overview' : k.toLowerCase())));
   stage.setInterior(m === 'walk'); document.body.classList.toggle('walk', m === 'walk'); $('cross').style.display = m === 'walk' && !coarse ? 'block' : 'none'; if (m !== 'walk') { touch.mz = 0; tapWalk.stop(); } $('hint').innerHTML = HINT[m];
+  door.group.visible = m === 'walk';   // the landing walls hid the hall from above
   if (m === 'walk') { player.room = null; } roomLight(); applyWalls(); }
 $('mOver').onclick = () => setMode('overview'); $('mPlan').onclick = () => setMode('plan'); $('mWalk').onclick = () => setMode('walk');
 function goTo(v) { player.x = v.x; player.z = v.z; player.safe = [v.x, v.z]; player.yaw = v.yaw; player.pitch = v.pitch; setMode('walk'); player.room = null; stepPlayer(0); history.replaceState(null, '', '#' + v.id); }
@@ -169,13 +173,14 @@ setTime(); stage.snapExposure(); stage.fitShadow(CEN.x, CEN.z - 2, 17); applyWal
 $('hint').innerHTML = HINT[mode];
 if (coarse) { let ht; const showHint = () => { const h = $('hint'); h.style.opacity = 1; clearTimeout(ht); ht = setTimeout(() => h.style.opacity = 0, 7000); }; showHint(); for (const id of ['mOver', 'mPlan', 'mWalk']) $(id).addEventListener('click', showHint); }
 const start = VIEWS.find(v => '#' + v.id === location.hash);
-land.ready.finally(() => { $('load').style.display = 'none'; if (start) goTo(start); });
+land.ready.finally(() => { $('load').style.display = 'none'; goTo(start || SPAWN); if (start && start.id !== 'landing') door.open(); });
 let last = performance.now();
 function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (mode === 'walk') stepPlayer(dt); else if (mode === 'overview') cP.update(); else cO.update();
   lamps.update(mode === 'walk' ? eye.position : (mode === 'plan' ? cO.target : cP.target), mode === 'walk' && player.room && player.room.kind !== 'out' ? roomAhead() : null, dt, mode === 'walk' && player.room && player.room.kind !== 'out' ? player.room.id : undefined);
   const wr = mode !== 'walk' ? null : player.room ? (player.room.kind === 'out' ? null : player.room.id) : undefined;
   if (winLight.update(wr, stage.state.day, dt)) stage.invalidate();
+  if (door.update(player.x, player.z, dt)) stage.invalidate(true);
   stage.frame(cam); placeLabels(); compass(); }
 requestAnimationFrame(loop);
 

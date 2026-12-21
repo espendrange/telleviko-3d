@@ -103,12 +103,12 @@ export function buildFlat(scene, geo, extra) {
     }
   }
 
-  /* door leaves: smooth white, a steel lever. The front door is shut (the landing is not modelled); the others stand open
+  /* door leaves: smooth white, a steel lever. The front door is app/frontdoor.js's; the others stand open
      at a right angle into the room they serve (bedroom, bathroom, store before a living room before a hall), hinged at the jamb
      nearer a wall */
   function doorLeaf(o) {
     const lw = o.w - .06, at = (u, k) => { const p = along(o, u, k, 0); return [p.x, p.z]; }, sideRoom = k => roomAt(...at(o.w / 2, k * (o.t / 2 + .3)));
-    if (o.front) { bar(o, .03, o.w - .03, .005, o.head - .03, .05, frontM); for (const f of [-1, 1]) { bar(o, o.w - .14, o.w - .1, 1.0, 1.02, .07, steelM, f * .05); bar(o, o.w - .24, o.w - .1, 1.0, 1.02, .02, steelM, f * .08); } return; }
+    if (o.front) return;   // the front door opens as you come up to it: app/frontdoor.js
     const A = sideRoom(1), B = sideRoom(-1), serves = r => !r ? -1 : ['wet', 'bed', 'store'].includes(r.kind) ? 2 : r.kind === 'hall' ? 0 : 1;   // never into a hall or corridor if it can open into a room
     const side = serves(A) !== serves(B) ? (serves(A) > serves(B) ? 1 : -1) : ((A && A.area) || 0) <= ((B && B.area) || 0) ? 1 : -1, room = side > 0 ? A : B;
     // the hinge goes at the jamb where a wall runs on past it into the room, so the open leaf lies along that wall

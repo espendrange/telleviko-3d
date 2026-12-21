@@ -80,7 +80,7 @@ export const FURNITURE = [
   P('wardrobe', 7.08, 10.58, 180, { w: 1.3, d: .6, color: WHITE }),
   P('art', 7.7, 8.33, 90, { w: .5, style: 'botanical', cy: 1.5, color: '#2a2622' }),
   P('art', 6.24, 8.85, 270, { w: .5, style: 'arch', cy: 1.5, color: '#2a2622' }),
-  P('coatrack', 6.5, 6.95, 0),
+  P('coatrack', 7.45, 6.85, 0),
 
   /* main bedroom (15.1 m²): wardrobe along the west wall by the door, a 160 bed with its head to the west wall */
   P('wardrobe', 2.27, 10.61, 270, { w: 2.4, d: .6, color: WHITE }),

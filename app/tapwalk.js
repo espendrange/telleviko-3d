@@ -2,7 +2,7 @@
 // turning you the way you go, round walls, door frames and furniture on the shortest way. Holding the walk button or dragging to look takes over again.
 import * as THREE from '../engine/three.js';
 
-export function createTapWalk({ scene, B, inside, targets, player }) {
+export function createTapWalk({ scene, B, inside, targets, player, redirect = p => p }) {
   // where you can stand, on a grid over the flat and its terraces: inside a room or a doorway, and clear of every
   // collision line (walls, door leaves, furniture) by about your radius. Built again when the furniture is toggled.
   const C = .15, R = player.r - .03, xs = B.rooms.flatMap(r => r.poly.map(p => p[0])), zs = B.rooms.flatMap(r => r.poly.map(p => p[1]));
@@ -70,8 +70,8 @@ export function createTapWalk({ scene, B, inside, targets, player }) {
       if (!shown(h.object) || (m && m.transparent && m.opacity < .5)) continue;
       const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : null;
       if (n && Math.abs(n.y) < .5 && h.point.y > .15) { // a vertical face: a wall stops the tap, furniture leads to its foot
-        if (!B.roomAt(h.point.x, h.point.z)) return null; }
-      return B.roomAt(h.point.x, h.point.z) ? [h.point.x, h.point.z] : null;
+        if (!inside(h.point.x, h.point.z)) return null; }
+      return inside(h.point.x, h.point.z) ? [h.point.x, h.point.z] : null;
     }
     return null;
   }
@@ -81,11 +81,13 @@ export function createTapWalk({ scene, B, inside, targets, player }) {
     get why() { return why; },
     path: () => path && path.map(p => p.map(v => v.toFixed(2)).join(',')).join(' '),
     tap(px, py, cam) {
-      const p = pick(px, py, cam); if (p) return this.go(...p); why = 'no floor'; return false;
+      const p = pick(px, py, cam); if (p) return this.go(...redirect(p)); why = 'no floor'; return false;
     },
     // walk to a floor point, as a tap there would
     go(...p) {
-      const here = player.room || B.roomAt(player.x, player.z), there = B.roomAt(...p); if (!here || !there) { why = 'no room'; return false; }
+      // somewhere walkable but in no room (the landing outside the front door) counts as a place too
+      const spot = (x, z) => B.roomAt(x, z) || (inside(x, z) ? { id: 'landing', kind: 'hall' } : null);
+      const here = player.room || spot(player.x, player.z), there = spot(...p); if (!here || !there) { why = 'no room'; return false; }
       if (Math.hypot(p[0] - player.x, p[1] - player.z) < .35) { why = 'here'; return false; }
       const via = route(player.x, player.z, ...p); if (!via || !via.length) { why = `no way ${here.id} > ${there.id}`; return false; } why = `${here.id} > ${there.id} in ${via.length}`;
       path = via; looking = false; best = Infinity; since = 0;
