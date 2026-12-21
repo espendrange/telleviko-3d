@@ -121,7 +121,9 @@ export function createStage(canvas, { site, center, quality = 'auto' }) {
     shadowAt = [cx, cz, half]; fitted = true; invalidate(true); const sc = sun.shadow.camera;
     if (sc.right !== half) { sc.left = sc.bottom = -half; sc.right = sc.top = half; sc.near = 1; sc.far = 120; sc.updateProjectionMatrix(); }
     const f = LIGHT_OFF.clone().negate().normalize(), r = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize(), u = new THREE.Vector3().crossVectors(r, f);
-    const tx = 2 * half / sun.shadow.mapSize.x; _c.set(cx, 0, cz); const a = _c.dot(r), b = _c.dot(u);
+    const tx = 2 * half / sun.shadow.mapSize.x; _c.set(cx, 0, cz);
+    // a texel of a wide map is several cm: a smaller bias striped surfaces lit at a grazing angle
+    sun.shadow.normalBias = Math.max(.02, tx * 1.5); const a = _c.dot(r), b = _c.dot(u);
     _c.addScaledVector(r, Math.round(a / tx) * tx - a).addScaledVector(u, Math.round(b / tx) * tx - b);
     sun.target.position.copy(_c); sun.position.copy(_c).add(LIGHT_OFF);
   }
@@ -173,6 +175,10 @@ const roomEnvIntensity = () => Math.max(.5 * (.08 * Math.max(state.lit, .35) + .
     composer = new THREE.EffectComposer(renderer, rt);
     renderPass = new THREE.RenderPass(scene, null); composer.addPass(renderPass);
     gtao = new THREE.GTAOPass(scene, new THREE.PerspectiveCamera(), 1, 1);
+    // the pass leaves glass in its depth, and then darkens what lies behind every railing and window in a crawling
+    // dotted pattern: transparent meshes are hidden from it too
+    gtao._overrideVisibility = function () { const cache = this._visibilityCache;
+      this.scene.traverse(o => { if (o.visible && (o.isPoints || o.isLine || o.isLine2 || (o.isMesh && !Array.isArray(o.material) && o.material.transparent))) { o.visible = false; cache.push(o); } }); };
     gtao.updateGtaoMaterial({ radius: .35, distanceExponent: 1.4, thickness: 1, scale: 1.1, samples: 10, screenSpaceRadius: false });
     gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 10 });
     gtao.blendIntensity = .9; composer.addPass(gtao);

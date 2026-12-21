@@ -44,10 +44,10 @@ const X = {
     add(g, new THREE.CylinderGeometry(.04, .04, .03, 12), steel, .2, 1.2, 0); } },
   // a big pale planter with ornamental grass, its plumes buff at the tips
   grassplanter: { name: 'Planter with grass', grp: 'Outdoor', w: .7, d: .7, h: 1.6, col: '#d8d6d0', build(g, w, d, it) {
-    box(g, w, .6, d, mat(it.color, { roughness: .9 }), 0, 0, 0); box(g, w - .06, .02, d - .06, mat('#4a3b2e', { roughness: 1 }), 0, .58, 0);
+    box(g, w, .6, d, mat(it.color, { roughness: .9 }), 0, 0, 0); box(g, w - .06, .015, d - .06, mat('#4a3b2e', { roughness: 1 }), 0, .6, 0);
     const blade = mat('#8f9a5c', { roughness: 1, side: THREE.DoubleSide }), plume = mat('#d8cba4', { roughness: 1, side: THREE.DoubleSide });
     let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 70; i++) { const h = .6 + r() * .55, p = new THREE.Group(); p.position.set((r() - .5) * (w - .15), .6, (r() - .5) * (d - .15)); p.rotation.set((r() - .5) * .7, r() * 6.3, (r() - .5) * .7); g.add(p);
+    for (let i = 0; i < 70; i++) { const h = .6 + r() * .55, p = new THREE.Group(); p.position.set((r() - .5) * (w - .15), .61, (r() - .5) * (d - .15)); p.rotation.set((r() - .5) * .7, r() * 6.3, (r() - .5) * .7); g.add(p);
       add(p, new THREE.PlaneGeometry(.025, h), blade, 0, h / 2, 0); if (i % 3 === 0) add(p, new THREE.PlaneGeometry(.06, .3), plume, 0, h + .1, 0); } } },
   // a low round table, a slice of wood on a dark base
   roundtable: { name: 'Round coffee table', grp: 'Outdoor', w: .7, d: .7, h: .4, col: '#b8916a', build(g, w, d, it) {

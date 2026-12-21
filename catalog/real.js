@@ -176,7 +176,7 @@ function outdoor(g, w, d, it, n) {
 function planter(g, w, d, it) {
   const R = rng(Math.round((it.x || 1) * 53 + (it.z || 1) * 17)), greens = ['#3f6b3a', '#4d7d44', '#5a8a4d', '#456f3c', '#6b8f52'];
   rb(g, w, .5, d, .02, mat(it.color, { roughness: .8 }), 0, 0, 0);
-  rb(g, w - .06, .02, d - .06, .005, '#3b2f25', 0, .47, 0);
+  rb(g, w - .06, .015, d - .06, .005, '#3b2f25', 0, .5, 0);
   const geo = new THREE.IcosahedronGeometry(1, 1);
   for (let i = 0; i < 22; i++) { const r = .07 + R() * .09, x = (R() - .5) * (w - .16), z = (R() - .5) * (d - .1), y = .5 + r * .6 + R() * .22;
     const m = add(g, geo, mat(greens[i % 5], { roughness: .9, flatShading: true }), x, y, z); m.scale.set(r, r * (.8 + R() * .5), r); m.rotation.set(R() * 3, R() * 3, 0); }
