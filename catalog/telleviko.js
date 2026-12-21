@@ -128,7 +128,8 @@ Object.assign(CAT, {
   washer: { name: 'Washing machine', grp: 'Bath', w: .6, d: .6, h: .85, col: '#1f2124', build(g, w, d, it) {
     box(g, w, .85, d, it.color); add(g, new THREE.TorusGeometry(.17, .03, 10, 32), '#4a4d52', 0, .42, d / 2); add(g, new THREE.CircleGeometry(.15, 32), mat('#2c3138', { roughness: .1 }), 0, .42, d / 2 + .002); } },
   globes: { name: 'Glass globe pendants', grp: 'Lights', w: .9, d: .5, h: 2.7, pass: true, flat: true, col: '#f3e7d0', build(g, w, d, it) {
-    const H = ctx.H || 2.7, M = mat(it.color, { emissive: '#ffe9c4', emissiveIntensity: .5, transparent: true, opacity: .85, roughness: .1 });
+    // opal glass: milky, not see-through (see-through, the shading of whatever lay behind was painted onto them)
+    const H = ctx.H || 2.7, M = mat(it.color, { emissive: '#ffe9c4', emissiveIntensity: .5, roughness: .3 });
     const n = it.n || 3; for (let i = 0; i < n; i++) { const x = n > 1 ? -w / 2 + w * i / (n - 1) : 0, y = 1.75 + ((i * 7) % 3) * .08; cyl(g, .004, .004, H - y - .12, '#2a2a2a', x, y + .12, 0, 4); add(g, new THREE.SphereGeometry(.12, 20, 14), M, x, y, 0); } } },
 });
 

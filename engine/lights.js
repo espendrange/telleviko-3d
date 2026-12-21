@@ -102,7 +102,8 @@ export class LampPool {
       L.intensity = u.e ? candela(u.e) * PHOTO * u.f : 0;
     }
     const b = this.bounce, d = this.bounceGoal - b.intensity;
-    if (Math.abs(d) > 1e-4) { b.intensity += d * Math.min(1, dt * 3); busy = true; } else b.intensity = this.bounceGoal;
+    // eased, and settled within 1%: easing on to 1e-4 kept every frame drawing for 2.5 s after each change of room
+    if (Math.abs(d) > Math.max(1e-4, this.bounceGoal * .01)) { b.intensity += d * Math.min(1, dt * 3); busy = true; } else b.intensity = this.bounceGoal;
     return busy;
   }
   aim(L) {

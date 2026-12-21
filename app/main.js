@@ -16,7 +16,8 @@ import '../catalog/decor.js';
 import { createTapWalk } from './tapwalk.js';
 import { createLamps } from './lamps.js';
 import { windowLights } from '../engine/windowlight.js';
-import { buildFrontDoor } from './frontdoor.js';   // the softer builds replace the block ones
+import { buildFrontDoor } from './frontdoor.js';
+import { mergeByMaterial } from '../engine/merge.js';   // the softer builds replace the block ones
 import { FURNITURE } from '../plans/h2-402-furniture.js';
 
 const $ = id => document.getElementById(id);
@@ -33,7 +34,7 @@ ctx.H = H;
 const door = buildFrontDoor(scene, geo, B, LANDING, H);
 const furn = new THREE.Group(), hanging = [], WALL_SEGS = B.SEG.length; scene.add(furn);
 for (const it of FURNITURE) { const c = CAT[it.type]; if (!c) { console.warn('no catalogue type', it.type); continue; }
-  const w = it.w ?? c.w, d = it.d ?? c.d, g = new THREE.Group(), inner = new THREE.Group(); setFurnishing(true); c.build(inner, w, d, { color: c.col, ...it }, c.h); setFurnishing(false); g.add(inner); g.userData.type = it.type;
+  const w = it.w ?? c.w, d = it.d ?? c.d, g = new THREE.Group(), inner = new THREE.Group(); setFurnishing(true); c.build(inner, w, d, { color: c.col, ...it }, c.h); setFurnishing(false); mergeByMaterial(inner); g.add(inner); g.userData.type = it.type;
   g.position.set(it.x, it.y || 0, it.z); g.rotation.y = -it.rot * Math.PI / 180; furn.add(g); if (c.h > 2) hanging.push(g);
   if (c.pass || c.flat || c.h < .3) continue;
   const a = -it.rot * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), q = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([lx, lz]) => [it.x + lx * ca + lz * sa, it.z - lx * sa + lz * ca]);
@@ -202,3 +203,15 @@ window.Telleviko = { lamps: () => lamps.debug(), aerial: (px, py, pz, tx, tz) =>
   walk: (x0, z0, x1, z1) => { const p = { x: x0, z: z0 }; player.safe = [x0, z0]; const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / .04);
     for (let i = 1; i <= n; i++) { p.x += (x1 - x0) / n; p.z += (z1 - z0) / n; resolve(p, player.r); } return [p.x, p.z, (B.roomAt(p.x, p.z) || {}).id]; },
   openings: geo.openings.filter(o => o.sill < .05).map(o => ({ id: o.id, a: o.a, b: o.b, t: o.t, kind: o.kind })), roomAt: (x, z) => (B.roomAt(x, z) || {}).id, rooms: B.rooms.map(r => [r.id, r.area]) };
+// for tools/bench.mjs: ms per forced frame (the GPU waited for), with some kinds of light hidden
+window.Telleviko.step = i => stage.setStep(i);
+window.Telleviko.bench = (n = 30, hide = []) => {
+  const gl = stage.renderer.getContext(), px = new Uint8Array(4), off = [];
+  scene.traverse(o => { if (o.isLight && o.visible && hide.some(h => o['is' + h])) { o.visible = false; off.push(o); } });
+  const once = () => { stage.invalidate(); stage.frame(cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+  for (let i = 0; i < 5; i++) once();
+  const t = performance.now(); for (let i = 0; i < n; i++) once(); const ms = (performance.now() - t) / n;
+  for (const o of off) o.visible = true; stage.invalidate(true);
+  const count = {}; scene.traverse(o => { if (o.isLight && o.visible) count[o.type] = (count[o.type] || 0) + 1; });
+  return { ms: +ms.toFixed(2), lights: count, light: stage.debug() };
+};

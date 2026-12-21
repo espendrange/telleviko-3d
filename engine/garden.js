@@ -8,7 +8,7 @@ const dec4 = a => { const o = []; for (let i = 0; i < a.length; i += 4) o.push(a
 // a clump of grass: thin arching blades, pale at the tips
 function grassClump() {
   const R = rng(5), geos = [];
-  for (let i = 0; i < 48; i++) { const h = .55 + R() * .5, G = new THREE.PlaneGeometry(.07, h, 1, 3), p = G.attributes.position;
+  for (let i = 0; i < 32; i++) { const h = .55 + R() * .5, G = new THREE.PlaneGeometry(.085, h, 1, 3), p = G.attributes.position;
     for (let k = 0; k < p.count; k++) { const t = (p.getY(k) + h / 2) / h; p.setZ(k, t * t * .35); p.setX(k, p.getX(k) * (1 - t * .8)); }
     G.translate(0, h / 2, 0); G.rotateX(-.08 - R() * .25); G.rotateY(R() * 6.28); geos.push(G); }
   const G = THREE.mergeGeometries(geos), col = [], p = G.attributes.position, a = new THREE.Color('#3f5f2c'), b = new THREE.Color('#9fae6a'), c = new THREE.Color();

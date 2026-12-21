@@ -110,7 +110,8 @@ function core(kind) {
 // for what reads as canopy anyway
 function farCrown(kind) {
   if (kind === 'conifer') { const g = new THREE.ConeGeometry(.85, 2, 7); return g; }
-  const g0 = new THREE.IcosahedronGeometry(1, 1); g0.deleteAttribute('normal'); g0.deleteAttribute('uv');
+  // 20 faces: 280 m off a crown is a few pixels, and there are thousands of them (80 faces each cost 230k triangles a frame)
+  const g0 = new THREE.IcosahedronGeometry(1, 0); g0.deleteAttribute('normal'); g0.deleteAttribute('uv');
   const g = THREE.mergeVertices(g0), p = g.attributes.position, v = new THREE.Vector3(), R = rng(17);
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(.85 + R() * .3); p.setXYZ(i, v.x, v.y, v.z); }
   g.computeVertexNormals(); return g;
@@ -122,7 +123,9 @@ export function trees(site, b64) {
   const kindOf = []; for (let i = 0; i < n; i++) { const con = R() < .4, near = Math.hypot(T[i * 4] / 10 - cen[0], T[i * 4 + 1] / 10 - cen[1]) < NEAR; kindOf.push((con ? 'conifer' : 'broad') + (near ? '' : 'Far')); }
   const count = k => kindOf.filter(x => x === k).length;
   const tg = new THREE.CylinderGeometry(.09, .16, 1, 6); tg.translate(0, .5, 0);
-  const trunks = new THREE.InstancedMesh(tg, new THREE.MeshStandardMaterial({ color: '#4f4338', roughness: 1 }), n);
+  // only near trees have trunks: far off they are thinner than a pixel, and 6500 of them cost 155k triangles a frame
+  const nNear = kindOf.filter(k => !k.endsWith('Far')).length;
+  const trunks = new THREE.InstancedMesh(tg, new THREE.MeshStandardMaterial({ color: '#4f4338', roughness: 1 }), nNear);
   const coreM = new THREE.MeshStandardMaterial({ color: '#5e6b52', roughness: 1, flatShading: true }), farM = new THREE.MeshStandardMaterial({ color: '#d0d6c8', roughness: .95 });   // the shade inside a crown; far crowns a touch lighter
   const parts = {
     broad: [new THREE.InstancedMesh(broadCrown(), cardMat(cardTexture('leaf')), count('broad')), new THREE.InstancedMesh(core('broad'), coreM, count('broad'))],
@@ -132,11 +135,11 @@ export function trees(site, b64) {
   };
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), C = new THREE.Color();
   const GR = ['#5b8a3a', '#6c9a42', '#4f7d33', '#7aa64a', '#56843a', '#679440'], CON = ['#35592e', '#3d6334', '#2f5029'];
-  const R2 = rng(8), slots = [], tint = [], ix = { broad: 0, conifer: 0, broadFar: 0, coniferFar: 0 };
+  const R2 = rng(8), slots = [], tint = [], ix = { broad: 0, conifer: 0, broadFar: 0, coniferFar: 0 }; let ti = 0;
   for (let i = 0; i < n; i++) {
     const e = T[i * 4] / 10, nn = T[i * 4 + 1] / 10, y = T[i * 4 + 2] / 10, h = T[i * 4 + 3] / 10, kind = kindOf[i], conifer = kind.startsWith('conifer');
     const cr = conifer ? Math.min(3.2, .7 + h * .16) : Math.min(5, 1 + h * .24), ch = conifer ? h * .85 : Math.min(h * .72, cr * 2.2), th = h - ch;
-    M.compose(V.set(e, y - .2, -nn), Q.identity(), Sc.set(1 + h * .025, th + ch * .35, 1 + h * .025)); trunks.setMatrixAt(i, M);
+    if (!kind.endsWith('Far')) { M.compose(V.set(e, y - .2, -nn), Q.identity(), Sc.set(1 + h * .025, th + ch * .35, 1 + h * .025)); trunks.setMatrixAt(ti++, M); }
     Q.setFromAxisAngle(Y, R2() * 6.28); M.compose(V.set(e, y + th + ch / 2, -nn), Q, Sc.set(cr, ch / 2, cr * (.85 + R2() * .3)));
     const j = ix[kind]++; for (const m of parts[kind]) m.setMatrixAt(j, M);
     C.set(conifer ? CON[i % CON.length] : GR[i % GR.length]).offsetHSL((R2() - .5) * .03, 0, (R2() - .5) * .08);

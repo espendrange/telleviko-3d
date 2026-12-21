@@ -7,5 +7,6 @@ const p = await b.newPage({ viewport: { width: 1100, height: 700 } }); p.on('pag
 if (process.env.INIT) await p.addInitScript(process.env.INIT);
 await p.goto('http://127.0.0.1:8765/'); await p.waitForFunction(() => window.Telleviko?.ready, null, { timeout: 90000 }); await p.evaluate(() => window.Telleviko.ready);
 if (process.env.AT) { const [m, h] = process.env.AT.split(','); await p.evaluate(([m, h]) => { const set = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }; set('month', m); set('hour', h); }, [m, h]); }
+if (process.env.STEP) await p.evaluate(i => window.Telleviko.step(i), +process.env.STEP);   // STEP=4: the ladder's step without AO while moving
 await p.evaluate(v => window.Telleviko.goTo(v), { x: +x, z: +z, yaw: +yaw, pitch: +pitch }); await p.waitForTimeout(1800);
 await p.screenshot({ path: `shots/${name}.png` }); await b.close(); console.log(`shots/${name}.png`);

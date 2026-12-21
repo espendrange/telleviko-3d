@@ -176,9 +176,11 @@ const roomEnvIntensity = () => Math.max(.5 * (.08 * Math.max(state.lit, .35) + .
     renderPass = new THREE.RenderPass(scene, null); composer.addPass(renderPass);
     gtao = new THREE.GTAOPass(scene, new THREE.PerspectiveCamera(), 1, 1);
     // the pass leaves glass in its depth, and then darkens what lies behind every railing and window in a crawling
-    // dotted pattern: transparent meshes are hidden from it too
+    // dotted pattern: transparent meshes are hidden from it too. So is the landscape (userData.noAO): the pass draws the
+    // scene a second time for depth and normals, and the terrain and its trees were most of that, for shading that
+    // contact shadows a few centimetres deep cannot show a kilometre off
     gtao._overrideVisibility = function () { const cache = this._visibilityCache;
-      this.scene.traverse(o => { if (o.visible && (o.isPoints || o.isLine || o.isLine2 || (o.isMesh && !Array.isArray(o.material) && o.material.transparent))) { o.visible = false; cache.push(o); } }); };
+      this.scene.traverse(o => { if (o.visible && (o.userData.noAO || o.isPoints || o.isLine || o.isLine2 || (o.isMesh && !Array.isArray(o.material) && o.material.transparent))) { o.visible = false; cache.push(o); } }); };
     gtao.updateGtaoMaterial({ radius: .35, distanceExponent: 1.4, thickness: 1, scale: 1.1, samples: 10, screenSpaceRadius: false });
     gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 10 });
     gtao.blendIntensity = .9; composer.addPass(gtao);
@@ -224,6 +226,7 @@ const roomEnvIntensity = () => Math.max(.5 * (.08 * Math.max(state.lit, .35) + .
     }
   }
   // call every animation frame; draws only when needed. Returns whether it drew.
+  let movedAt = 0, stillK = 0;
   function frame(cam) {
     const now = performance.now(), ms = now - last; last = now;
     cam.updateMatrixWorld();
@@ -232,11 +235,17 @@ const roomEnvIntensity = () => Math.max(.5 * (.08 * Math.max(state.lit, .35) + .
     const target = targetExposure(), adapting = litMoving || Math.abs(target - state.exposure) > .003;
     state.exposure += (target - state.exposure) * k;
     const draw = camMoved(cam) || dirty || adapting; dirty = false;
-    if (!draw) { drewLast = false; return false; }
-    if (drewLast) judge(now, ms); drewLast = true;
+    // a device too slow for ambient occlusion while you move still gets it when you stop: a still view costs nothing
+    // (frames are drawn on demand), so a quarter of a second after the last change it fades in over three frames
+    // window.__noStillAO: for tests comparing with and without
+    const still = !draw && !window.__noStillAO && q.ao && composer && !LADDER[step][1] && cam.isPerspectiveCamera && now - movedAt > 250 && stillK < 1;
+    if (draw) { movedAt = now; stillK = 0; }
+    if (!draw && !still) { drewLast = false; return false; }
+    if (drewLast && !still) judge(now, ms); drewLast = !still;
     renderer.toneMappingExposure = state.exposure; scene.environmentIntensity = envIntensity();
     scene.environment = skyEnv; lightInside();
-    if (aoOn() && cam.isPerspectiveCamera) { renderPass.camera = cam; gtao.camera = cam; composer.render(); }
+    if (still) { stillK = Math.min(1, stillK + .34); renderPass.camera = cam; gtao.camera = cam; gtao.blendIntensity = .9 * stillK; composer.render(); gtao.blendIntensity = .9; }
+    else if (aoOn() && cam.isPerspectiveCamera) { renderPass.camera = cam; gtao.camera = cam; composer.render(); }
     else renderer.render(scene, cam);
     return true;
   }
@@ -271,7 +280,9 @@ const roomEnvIntensity = () => Math.max(.5 * (.08 * Math.max(state.lit, .35) + .
     setTime, setInterior, setDaylight, fitShadow, resize, render, frame, invalidate, setQuality, shot, raw, setBackdrop, setHorizon, redrawSky: () => { renderSky(); invalidate(); },
     setInsideMaterials(list) { insideMats = [...list]; invalidate(); },
     snapExposure() { state.lit = state.litGoal; state.exposure = targetExposure(); },
-    debug: () => ({ exposure: +state.exposure.toFixed(3), lit: +state.lit.toFixed(3), env: +envIntensity().toFixed(3), step, ao: !!aoOn() }),
+    // for tools/bench.mjs: put the quality ladder on a step and hold it there a while
+    setStep(i) { step = Math.max(0, Math.min(LADDER.length - 1, i)); settleT = performance.now() + 60000; buildPost(); size(); invalidate(true); return LADDER[step]; },
+    debug: () => ({ exposure: +state.exposure.toFixed(3), lit: +state.lit.toFixed(3), env: +envIntensity().toFixed(3), step, ao: !!aoOn(), stillK, sinceMove: Math.round(performance.now() - movedAt), q: q.ao, post: !!composer }),
     get version() { return version; }, skyEquirect,
     get level() { return { ratio: LADDER[step][0], ao: !!aoOn() }; },
   };

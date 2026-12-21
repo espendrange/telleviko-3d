@@ -180,7 +180,7 @@ function block(site, u, cut = Infinity) {
 // a crown: a ball with lumps (a few big bulges and smaller ones), smooth-shaded, so a wood reads as a canopy
 /* buildSite(scene, stage, url, { coarse }) → { ready, setSeason(month), setNight(k), horizon, site } */
 export function buildSite(scene, stage, url, { coarse = false } = {}) {
-  const root = new THREE.Group(), local = new THREE.Group(); root.add(local); scene.add(root);
+  const root = new THREE.Group(), local = new THREE.Group(); root.add(local); scene.add(root); root.userData.noAO = true;
   const sky = new THREE.Group(), skyLocal = new THREE.Group(); sky.add(skyLocal);
   const u = { uNight: { value: 0 }, uSnow: { value: 0 } }, gu = { uSnow: { value: 0 } };
   let cutWanted = Infinity;
