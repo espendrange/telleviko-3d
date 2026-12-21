@@ -40,7 +40,6 @@ export function createLamps({ scene, stage, B, furn, H }) {
 
   const ceilings = [B.ceilM, ...Object.values(B.ceilPaint)];
   return {
-    emitters: () => emitters,
     pool,
     debug: () => ({ on: pool.on, emitters: emitters.map(e => `${e.id.slice(0, 6)} ${e.room} ${e.lm}lm y${e.y.toFixed(2)}`), lights: [...pool.points, ...pool.spots].map(L => L.userData.e ? `${L.userData.e.room}:${L.intensity.toFixed(2)}` : '-'), bounce: +pool.bounce.intensity.toFixed(3), fill: stage.state.fill, exp: stage.debug() }),
     // after a change of time: white balance follows the daylight, ceilings' glow fades with the day

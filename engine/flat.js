@@ -221,7 +221,7 @@ export function buildFlat(scene, geo, extra) {
   if (extra.balcony) { const P = extra.balcony.poly; for (let i = 0; i < P.length - 1; i++) SEG.push([...P[i], ...P[i + 1]]); }
 
   for (const m of [...Object.values(ceilPaint), lampM, rimM, leafM, frontM, steelM, mat('#ecebe6'), sillM]) inside.add(m);
-  return { rooms, roomAt, floors, walls, ceiling, ceilPaint, ceilM, paint, reveal, inside, downlights, downlightM: lampM, facade, SEG, daylight: daylight(geo, rooms, roomAt) };
+  return { rooms, roomAt, floors, walls, ceiling, ceilPaint, ceilM, paint, inside, downlights, downlightM: lampM, facade, SEG, daylight: daylight(geo, rooms, roomAt) };
 }
 
 // How much daylight reaches each room, 0 to 1: its glazing to the outside over its floor (15% of the floor reads fully
