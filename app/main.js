@@ -131,17 +131,6 @@ function stepPlayer(dt) {
 }
 // one steady light in every room (lamps on where there is little window): adapting per room read as lights going up and
 // down at each door. Only stepping outside changes it.
-// the room you look into, a step ahead: its lamps light too, so they don't pop on as you go through the door
-const AHEAD = new THREE.Vector3();
-// the room you look into: the first other room along your view before a wall, so its lamps and windows are lit
-// while you still stand in the doorway or the hall, not only once you step in
-function roomAhead() {
-  const own = player.room; eye.getWorldDirection(AHEAD); const l = Math.hypot(AHEAD.x, AHEAD.z); if (l < .3) return own.id;
-  const ux = AHEAD.x / l, uz = AHEAD.z / l, x0 = eye.position.x, z0 = eye.position.z; let far = 9;
-  for (let i = 0; i < WALL_SEGS; i++) { const s = B.SEG[i], ex = s[2] - s[0], ez = s[3] - s[1], den = ux * ez - uz * ex; if (Math.abs(den) < 1e-9) continue;
-    const wx = s[0] - x0, wz = s[1] - z0, t = (wx * ez - wz * ex) / den, u = (wx * uz - wz * ux) / den; if (t > .05 && t < far && u >= 0 && u <= 1) far = t; }
-  for (let d = .5; d < far; d += .3) { const r = B.roomAt(x0 + ux * d, z0 + uz * d); if (r && r !== own && r.kind !== 'out') return r.id; }
-  return own.id; }
 function roomLight() { const r = player.room; stage.setDaylight(1, mode === 'walk' && !!r && r.kind === 'out'); }
 addEventListener('keydown', e => { const k = e.key.toLowerCase(); keys[k] = true; if (e.target.tagName === 'INPUT') return;
   if (!e.ctrlKey && !e.metaKey) { if (k === '1') setMode('overview'); if (k === '2') setMode('plan'); if (k === '3') setMode('walk'); } });
@@ -187,10 +176,9 @@ land.ready.finally(() => { $('load').style.display = 'none'; goTo(start || SPAWN
 let last = performance.now();
 function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (mode === 'walk') stepPlayer(dt); else if (mode === 'overview') cP.update(); else cO.update();
-  const indoors = mode === 'walk' && player.room && player.room.kind !== 'out', ahead = indoors ? roomAhead() : null;
-  lamps.update(mode === 'walk' ? eye.position : (mode === 'plan' ? cO.target : cP.target), ahead, dt, indoors ? player.room.id : undefined);
-  const wr = mode !== 'walk' ? null : player.room ? (player.room.kind === 'out' ? null : player.room.id) : undefined;
-  if (winLight.update(wr, stage.state.day, dt, ahead)) stage.invalidate();
+  // every lamp and window light is on all the time, wherever you stand: only the time of day changes them
+  lamps.update(eye.position, null, dt);
+  winLight.update(null, stage.state.day);
   if (door.update(player.x, player.z, dt)) stage.invalidate(true);
   stage.frame(cam); placeLabels(); compass(); }
 requestAnimationFrame(loop);

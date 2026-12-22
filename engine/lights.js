@@ -108,7 +108,7 @@ export class LampPool {
   }
   aim(L) {
     const e = L.userData.e; if (!e) return;
-    L.position.set(e.x, e.y, e.z); lightColor(e.k, this.white, L.color); L.distance = Math.min(12, 2.5 + Math.sqrt(e.lm) * .2);
+    L.position.set(e.x, e.y, e.z); lightColor(e.k, this.white, L.color); L.distance = e.reach ?? Math.min(12, 2.5 + Math.sqrt(e.lm) * .2);   // reach: lights cast no shadows, so a short one keeps a room's light out of the next
     if (L.isSpotLight) { L.angle = e.angle / 2; L.target.position.set(e.x + (e.aim ? e.aim[0] : 0), e.y - 1, e.z + (e.aim ? e.aim[1] : 0)); L.target.updateMatrixWorld(); }
   }
   // In a room (own: where you stand, camRoom: where you look), only its lamps and those of the room you look into

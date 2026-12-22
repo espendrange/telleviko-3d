@@ -14,10 +14,9 @@ const CEIL_GLOW = .32;
 const GAIN = 4;
 
 export function createLamps({ scene, stage, B, furn, H }) {
-  const pool = new LampPool(scene, { points: 4, spots: 4 });
   const polyArea = p => Math.abs(p.reduce((a, q, i) => { const r = p[(i + 1) % p.length]; return a + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2;
   const perimeter = p => p.reduce((a, q, i) => { const r = p[(i + 1) % p.length]; return a + Math.hypot(r[0] - q[0], r[1] - q[1]); }, 0);
-  pool.setRooms(Object.fromEntries(B.rooms.filter(r => r.kind !== 'out').map(r => [r.id, 2 * polyArea(r.poly) + perimeter(r.poly) * H])));
+  const surfaces = Object.fromEntries(B.rooms.filter(r => r.kind !== 'out').map(r => [r.id, 2 * polyArea(r.poly) + perimeter(r.poly) * H]));
 
   // a lamp item's emitter sits at the middle of its glowing parts; its glow materials switch with it
   const emitters = [], glows = new Map(), v = new THREE.Vector3();
@@ -32,11 +31,21 @@ export function createLamps({ scene, stage, B, furn, H }) {
     emitters.push({ id: g.uuid, x: at.x, y: at.y, z: at.z, lm: GAIN * spec.lm * (g.userData.type === 'globes' ? n : 1), k: spec.k, kind: 'point', room: r.id });
   }
   const wet = new Set(B.rooms.filter(r => r.kind === 'wet').map(r => r.id));   // a bathroom is lit for washing and make-up: twice the hall's
-  B.downlights.forEach((d, i) => emitters.push({ id: 'down' + i, ...d, ...DOWN, lm: GAIN * DOWN.lm * (wet.has(d.room) ? 2 : 1), kind: 'spot' }));
+  // Every light costs shader time in every lit pixel, and compiling: one light per downlight made the page take three
+  // times as long to start. A room's downlights are lit by one wide spot at their middle (two in a long room, one per half).
+  const byRoom = new Map(); for (const d of B.downlights) byRoom.set(d.room, [...(byRoom.get(d.room) || []), d]);
+  for (const [room, ds] of byRoom) {
+    const span = a => Math.max(...ds.map(d => d[a])) - Math.min(...ds.map(d => d[a])), ax = span('x') >= span('z') ? 'x' : 'z';
+    const mid = ds.reduce((a, d) => a + d[ax], 0) / ds.length, groups = span(ax) > 3 ? [ds.filter(d => d[ax] <= mid), ds.filter(d => d[ax] > mid)] : [ds];
+    groups.forEach((g, i) => emitters.push({ id: 'down-' + room + i, room, x: g.reduce((a, d) => a + d.x, 0) / g.length, y: g[0].y, z: g.reduce((a, d) => a + d.z, 0) / g.length,
+      ...DOWN, angle: 140 * Math.PI / 180, lm: GAIN * DOWN.lm * g.length * (wet.has(room) ? 2 : 1), kind: 'spot', reach: 4 }));
+  }
   glows.set(B.downlightM, B.downlightM.emissiveIntensity);
   // a room's own daylight (its floor of .5 is light borrowed through a door): a windowless bathroom's lamps are its only light
   for (const e of emitters) { e.full = e.lm; e.sun = Math.max(0, Math.min(1, ((B.daylight[e.room] ?? 1) - .5) / .5)); }
-  pool.setEmitters(emitters);
+  // every lamp has its own light, always on: handing a few lights to the lamps near the view made the rooms change as you walked
+  const pool = new LampPool(scene, { points: emitters.filter(e => e.kind === 'point').length, spots: emitters.filter(e => e.kind === 'spot').length });
+  pool.setRooms(surfaces); pool.setEmitters(emitters);
 
   const ceilings = [B.ceilM, ...Object.values(B.ceilPaint)];
   return {
@@ -53,8 +62,9 @@ export function createLamps({ scene, stage, B, furn, H }) {
       stage.invalidate();
     },
     // every frame: hand the lights to the lamps that matter for the view; returns true while lights still fade
-    update(pos, room, dt, own = room) {
-      const busy = pool.update(pos, room, dt, own);
+    // with no room given, the pool lights every lamp and the bounce is the whole flat's: the same wherever you stand
+    update(pos, room, dt) {
+      const busy = pool.update(pos, null, dt, null);
       stage.state.fill = pool.on ? pool.bounce.intensity * .06 : 0;
       if (busy) stage.invalidate();
       return busy;
