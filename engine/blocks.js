@@ -36,7 +36,7 @@ function cladMat(color, u, storey) {
 
 export function tellevikoBlocks(site, u) {
   const S = site.frame.storey, g = new THREE.Group();
-  const walls = new Map(), flats = { roof: [], deck: [], sedum: [] }, parts = { slab: [], glass: [], rail: [] };
+  const walls = new Map(), flats = { roof: [], deck: [], sedum: [] }, parts = { slab: [], glass: [], rail: [], coping: [] };
   const wallsOf = c => { if (!walls.has(c)) walls.set(c, { P: [], N: [], F: [], UV: [] }); return walls.get(c); };
   // a prism's walls, from y0 to y1
   const prism = (P, y0, y1, c, f1) => { const o = wallsOf(c); let s = 0; P = ccw(P);
@@ -55,6 +55,10 @@ export function tellevikoBlocks(site, u) {
   // a glass railing round an edge loop (inside the edge), with a dark top rail
   const railing = (P, y, skipInside) => { P = simple(ccw(P)); for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; if (skipInside && skipInside(a, b)) continue;
     run(parts.glass, a, b, .02, y + .01, .99, .08); run(parts.rail, a, b, .05, y + 1.0, .05, .08); } };
+  // the roof's edge as on H2: the walls carried 30 cm above the roof, its inner face grey, and a grey metal coping
+  // over the top with a lip outside the cladding. A bare wall ending at the roof made the blocks read as cubes.
+  const UP = .3, parapet = (P, y) => { P = simple(ccw(P)); for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length];
+    run(parts.coping, a, b, .25, y - .02, UP + .02, .125); run(parts.coping, a, b, .33, y + UP, .05, .145); } };
   const inPoly = ([x, z], P) => { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, c] = P[i], [d, e] = P[j]; if ((c > z) !== (e > z) && x < (d - a) * (z - c) / (e - c) + a) r = !r; } return r; };
   // balconies on the edges facing the fjord (outward normal between east-south-east and west-south-west)
   const balconies = (P, floors, f1) => { P = ccw(P);
@@ -72,14 +76,14 @@ export function tellevikoBlocks(site, u) {
       const foot = dec(t.foot), roof = dec(t.roof), core = dec(t.core), bal = dec(t.balcony), f3 = f1 + 2 * S, f4 = f1 + 3 * S;
       prism(P, base, f3, c, f1); cap(P, f3, flats.deck); railing(P, f3, (a, b) => inPoly([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], foot));
       prism(foot, f3, f4, c, f1); cap(foot, f4, flats.deck); railing(foot, f4 + .35);
-      prism(roof, f4, f4 + 3.1, c, f1); cap(roof, f4 + 3.1, flats.roof);
+      prism(roof, f4, f4 + 3.1 + UP, c, f1); cap(roof, f4 + 3.1, flats.roof); parapet(roof, f4 + 3.1);
       prism(core, f3, f4 + 3.4, '#6f6a64', f1); cap(core, f4 + 3.4, flats.roof);
       { const loop = simple(ccw(foot)); for (let i = 0; i < loop.length; i++) run(parts.slab, loop[i], loop[(i + 1) % loop.length], .2, f4, .35, .1); }   // the terrace's solid parapet
       cap(bal, f4 - .03, flats.deck); railing(bal, f4);
       balconies(P, [1], f1);
     } else {
       const top = f1 + t.n * S;
-      prism(P, base, top + .4, c, f1); cap(P, top + .4, t.rc === '#8d8a52' ? flats.sedum : flats.roof);
+      prism(P, base, top + .4 + UP, c, f1); cap(P, top + .4, t.rc === '#8d8a52' ? flats.sedum : flats.roof); parapet(P, top + .4);
       balconies(P, Array.from({ length: t.n - 1 }, (_, i) => i + 1), f1);
     }
   }
@@ -93,6 +97,7 @@ export function tellevikoBlocks(site, u) {
   capMesh(flats.deck, new THREE.MeshStandardMaterial({ color: '#8f8a82', roughness: .9 }));
   const partMesh = (list, m, shadow) => { if (!list.length) return; const me = new THREE.Mesh(THREE.mergeGeometries(list), m); me.castShadow = shadow; me.receiveShadow = true; g.add(me); };
   partMesh(parts.slab, new THREE.MeshStandardMaterial({ color: '#d9d6cf', roughness: .8 }), true);
+  partMesh(parts.coping, new THREE.MeshStandardMaterial({ color: '#9aa3a8', roughness: .45, metalness: .3 }), true);   // H2's cap
   partMesh(parts.rail, new THREE.MeshStandardMaterial({ color: '#2b2a29', roughness: .5, metalness: .4 }), true);
   partMesh(parts.glass, new THREE.MeshPhysicalMaterial({ color: '#c9dadd', transparent: true, opacity: .28, roughness: .05, metalness: 0, depthWrite: false, side: THREE.DoubleSide }), false);
   return g;

@@ -18,6 +18,7 @@ export function slab(outer, holes, y0, y1) {
 }
 
 export function buildFlat(scene, geo, extra) {
+  const area = P => P.reduce((a, q, i) => { const r = P[(i + 1) % P.length]; return a + q[0] * r[1] - r[0] * q[1]; }, 0) / 2;
   const H = geo.H, rooms = geo.rooms.filter(r => r.poly).map(r => ({ ...r, poly: r.poly.map(p => [p[0], p[1]]) }));
   if (extra.balcony) rooms.push({ ...extra.balcony, area: polyArea(extra.balcony.poly) });
   rooms.forEach((r, i) => { r.i = i; r.area = r.area || polyArea(r.poly); r.centre = centroid(r.poly); });
@@ -45,6 +46,16 @@ export function buildFlat(scene, geo, extra) {
   // each side triangle goes to the room 12 cm in front of it (or the facade); tops and bottoms are caps
   const groupsOf = matList.map(() => []), glassGeos = [], e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), n = new THREE.Vector3();
   const TOP = Math.max(...geo.layers.map(L => L.y1)), railings = [];
+  // The trace draws a lintel or sill with one end a little slanted (up to 2 cm), which left a wedge of gap against the
+  // wall beside it, the wall's painted end showing through as a light line: square each to its opening's frame, a
+  // centimetre into the walls at both ends (a flush seam still let a hairline of light through).
+  const opById = new Map(geo.openings.map(o => [o.id, o]));
+  for (const L of geo.layers) { const o = opById.get(L.id.split(':')[0]); if (!o || !/:(head|sill)$/.test(L.id)) continue;
+    const d = [(o.b[0] - o.a[0]) / o.w, (o.b[1] - o.a[1]) / o.w], nn = [-d[1], d[0]];
+    L.shapes = L.shapes.map(s => { const u = s.o.map(p => (p[0] - o.a[0]) * d[0] + (p[1] - o.a[1]) * d[1]), v = s.o.map(p => (p[0] - o.a[0]) * nn[0] + (p[1] - o.a[1]) * nn[1]);
+      const u0 = Math.min(...u) - .01, u1 = Math.max(...u) + .01, v0 = Math.min(...v), v1 = Math.max(...v), at = (uu, vv) => [o.a[0] + d[0] * uu + nn[0] * vv, o.a[1] + d[1] * uu + nn[1] * vv];
+      const r = [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)];
+      return { o: s.o.length && ((r[1][0] - r[0][0]) * (r[2][1] - r[0][1]) - (r[1][1] - r[0][1]) * (r[2][0] - r[0][0]) > 0) === (area(s.o) > 0) ? r : r.reverse(), h: [] }; }); }
   for (const L of geo.layers) for (const s of L.shapes) {
     if (L.glass && L.id.startsWith('parapet')) { railings.push([s.o, L.y0, L.y1]); continue; }
     const g = slab(s.o, s.h, L.y0, L.y1); if (L.glass) { glassGeos.push(g); continue; }

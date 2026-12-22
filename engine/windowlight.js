@@ -14,7 +14,7 @@ const K = 9;
 // ceiling by the window brightest of all. Tilted down 50 degrees, the ceiling falls behind it.
 const TILT = 1.2;
 // the spot: how far outside the glass it sits, its half-angle, and candela per nit of the window it replaces
-const BACK = .8, ANGLE = 1.25, GAIN = .6;
+const BACK = 2.5, ANGLE = 1.25, GAIN = .15;
 
 export function windowLights(scene, geo, roomAt, indoor) {
   // each window: its room, its inner face's centre, its inward normal, its size
@@ -30,7 +30,8 @@ export function windowLights(scene, geo, roomAt, indoor) {
   }
   // one light in every window, always on: lights handed from room to room as you walked made the rooms change around you
   // Each light costs shader time in every lit pixel: a room gets its biggest window's, and the second biggest when it
-  // has a wall of them. A soft wide spot a little outside the glass stands in for the window: area lights gave the
+  // has a wall of them. A soft wide spot 2.5 m outside the glass stands in for the window (closer, it lit the window's
+  // own reveals and sill white): area lights gave the
   // same gradient but each added seconds of shader compiling at start.
   const rooms = new Map(); for (const w of wins) rooms.set(w.room, [...(rooms.get(w.room) || []), w]);
   const used = [...rooms.values()].flatMap(ws => ws.sort((a, b) => b.w * b.h - a.w * a.h).slice(0, ws.length >= 4 ? 2 : 1));

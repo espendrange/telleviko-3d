@@ -139,7 +139,10 @@ export function createStage(canvas, { site, center, quality = 'auto' }) {
     const low = Math.max(0, 1 - el / .35);
     sun.color.setRGB(1, .94 - .2 * low, .86 - .4 * low);
     const hz = horizon ? horizon[((Math.round(az * 180 / Math.PI) % 360) + 360) % 360] * Math.PI / 180 : 0, seen = THREE.MathUtils.smoothstep(el - hz, -.005, .005);
-    sun.intensity = el > 0 ? 3.2 * THREE.MathUtils.smoothstep(Math.sin(el), 0, .2) * (.55 + .45 * Math.min(1, Math.sin(el) / .6)) : 0;
+    // a low sun shines through much more air (Kasten-Young air mass): a December noon here is a fifth of a summer one,
+    // not the half it was, which lit the walls by the windows white
+    const am = 1 / (Math.sin(el) + .50572 * Math.pow(Math.max(0, el * 180 / Math.PI) + 6.07995, -1.6364));
+    sun.intensity = el > 0 ? 3.2 * Math.exp(-.2 * (am - 1.27)) * THREE.MathUtils.smoothstep(Math.sin(el), 0, .05) : 0;
     skySun.color.copy(sun.color); skySun.intensity = sun.intensity; skySun.position.copy(d).multiplyScalar(1000); skyFill.intensity = .15 + 1.1 * day;
     sun.intensity *= seen; sun.castShadow = el > 0 && seen > 0; state.behind = el > 0 && seen < .5;
     fogCol.setRGB(...HAZE).multiplyScalar(.03 + .97 * day); if (scene.fog) scene.fog.color.copy(fogCol); if (skyScene.fog) skyScene.fog.color.copy(fogCol);
