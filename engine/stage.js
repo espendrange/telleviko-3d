@@ -226,7 +226,6 @@ const roomEnvIntensity = () => Math.max(.5 * (.08 * Math.max(state.lit, .35) + .
     }
   }
   // call every animation frame; draws only when needed. Returns whether it drew.
-  let movedAt = 0, stillK = 0;
   function frame(cam) {
     const now = performance.now(), ms = now - last; last = now;
     cam.updateMatrixWorld();
@@ -235,17 +234,13 @@ const roomEnvIntensity = () => Math.max(.5 * (.08 * Math.max(state.lit, .35) + .
     const target = targetExposure(), adapting = litMoving || Math.abs(target - state.exposure) > .003;
     state.exposure += (target - state.exposure) * k;
     const draw = camMoved(cam) || dirty || adapting; dirty = false;
-    // a device too slow for ambient occlusion while you move still gets it when you stop: a still view costs nothing
-    // (frames are drawn on demand), so a quarter of a second after the last change it fades in over three frames
-    // window.__noStillAO: for tests comparing with and without
-    const still = !draw && !window.__noStillAO && q.ao && composer && !LADDER[step][1] && cam.isPerspectiveCamera && now - movedAt > 250 && stillK < 1;
-    if (draw) { movedAt = now; stillK = 0; }
-    if (!draw && !still) { drewLast = false; return false; }
-    if (drewLast && !still) judge(now, ms); drewLast = !still;
+    // A device too slow for ambient occlusion while moving goes without it, also when standing still: fading it in
+    // once you stopped showed as shadows appearing and vanishing with every step.
+    if (!draw) { drewLast = false; return false; }
+    if (drewLast) judge(now, ms); drewLast = true;
     renderer.toneMappingExposure = state.exposure; scene.environmentIntensity = envIntensity();
     scene.environment = skyEnv; lightInside();
-    if (still) { stillK = Math.min(1, stillK + .34); renderPass.camera = cam; gtao.camera = cam; gtao.blendIntensity = .9 * stillK; composer.render(); gtao.blendIntensity = .9; }
-    else if (aoOn() && cam.isPerspectiveCamera) { renderPass.camera = cam; gtao.camera = cam; composer.render(); }
+    if (aoOn() && cam.isPerspectiveCamera) { renderPass.camera = cam; gtao.camera = cam; composer.render(); }
     else renderer.render(scene, cam);
     return true;
   }
@@ -282,7 +277,7 @@ const roomEnvIntensity = () => Math.max(.5 * (.08 * Math.max(state.lit, .35) + .
     snapExposure() { state.lit = state.litGoal; state.exposure = targetExposure(); },
     // for tools/bench.mjs: put the quality ladder on a step and hold it there a while
     setStep(i) { step = Math.max(0, Math.min(LADDER.length - 1, i)); settleT = performance.now() + 60000; buildPost(); size(); invalidate(true); return LADDER[step]; },
-    debug: () => ({ exposure: +state.exposure.toFixed(3), lit: +state.lit.toFixed(3), env: +envIntensity().toFixed(3), step, ao: !!aoOn(), stillK, sinceMove: Math.round(performance.now() - movedAt), q: q.ao, post: !!composer }),
+    debug: () => ({ exposure: +state.exposure.toFixed(3), lit: +state.lit.toFixed(3), env: +envIntensity().toFixed(3), step, ao: !!aoOn(), q: q.ao, post: !!composer }),
     get version() { return version; }, skyEquirect,
     get level() { return { ratio: LADDER[step][0], ao: !!aoOn() }; },
   };
