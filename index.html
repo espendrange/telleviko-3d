@@ -84,6 +84,11 @@
 <div id="labels"></div>
 <div id="credit">Terrain and buildings © Kartverket · map data © OpenStreetMap contributors · plan © Arkitektgruppen Cubus</div>
 <div id="load">Loading the flat and the hillside around it…</div>
+<script>if (/[?&]debug/.test(location.search)) { const t0 = performance.now(), D = window.__diag = { lines: [], log: m => D.lines.push(((performance.now() - t0) / 1000).toFixed(1) + 's ' + m) };
+  addEventListener('error', e => D.log('error: ' + (e.message || (e.target && (e.target.src || e.target.href)) || e)), true);
+  addEventListener('unhandledrejection', e => D.log('rejected: ' + (e.reason && (e.reason.message || e.reason))));
+  const ce = console.error, cw = console.warn; console.error = (...a) => { D.log('console.error: ' + a.join(' ').slice(0, 300)); ce(...a); }; console.warn = (...a) => { D.log('warn: ' + a.join(' ').slice(0, 200)); cw(...a); };
+  D.log('page start'); }</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 <script type="module" src="app/main.js"></script>
 <script>setTimeout(()=>{ const l=document.getElementById('load'); if(l&&l.style.display!=='none') l.textContent='The 3D model could not load. Check your connection and reload.'; },30000);</script>

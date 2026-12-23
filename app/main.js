@@ -172,6 +172,7 @@ setTime(); stage.snapExposure(); stage.fitShadow(CEN.x, CEN.z - 2, 17); applyWal
 $('hint').innerHTML = HINT[mode];
 if (coarse) { let ht; const showHint = () => { const h = $('hint'); h.style.opacity = 1; clearTimeout(ht); ht = setTimeout(() => h.style.opacity = 0, 7000); }; showHint(); for (const id of ['mOver', 'mPlan', 'mWalk']) $(id).addEventListener('click', showHint); }
 const start = VIEWS.find(v => '#' + v.id === location.hash);
+if (window.__diag) { window.__diag.log('modules loaded, building'); import('./diag.js').then(m => m.diag(canvas)); land.ready.then(() => window.__diag.log('ready'), e => window.__diag.log('site failed: ' + e)); }
 land.ready.finally(() => { $('load').style.display = 'none'; goTo(start || SPAWN); if (start && start.id !== 'landing') door.open(); });
 let last = performance.now();
 function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now;
