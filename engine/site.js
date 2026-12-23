@@ -107,11 +107,14 @@ async function paint(site, cov, half, cen, S, detail) {
   for (let i = 0; i < cov.n * cov.n; i++) { const c = cols[px[i * 4]] || cols[0], v = .9 + R() * .2; px[i * 4] = c.r * 255 * v; px[i * 4 + 1] = c.g * 255 * v; px[i * 4 + 2] = c.b * 255 * v; px[i * 4 + 3] = 255; }
   cg.putImageData(d, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(cc, 0, 0, S, S);   // the cover grid spans the same square as the ring
   // lawns get the land's own grass, cell by cell as the cover grid paints it (mostly open grass, some low growth):
-  // one flat green read as a different, greener grass round the blocks
-  const lc = document.createElement('canvas'); lc.width = lc.height = cov.n; const lg = lc.getContext('2d'), ld = lg.createImageData(cov.n, cov.n);
-  for (let i = 0; i < cov.n * cov.n; i++) { const c = cols[R() < .7 ? 0 : 1], v = .9 + R() * .2; ld.data[i * 4] = c.r * 255 * v; ld.data[i * 4 + 1] = c.g * 255 * v; ld.data[i * 4 + 2] = c.b * 255 * v; ld.data[i * 4 + 3] = 255; }
-  lg.putImageData(ld, 0, 0); const lawn = document.createElement('canvas'); lawn.width = lawn.height = S; const lwg = lawn.getContext('2d'); lwg.imageSmoothingEnabled = true; lwg.drawImage(lc, 0, 0, S, S);
-  const lawnFill = g.createPattern(lawn, 'no-repeat');
+  // one flat green read as a different, greener grass round the blocks. The pattern is the small grid scaled up: an
+  // extra full-size canvas went over iOS Safari's cap on canvas memory, and the whole site then failed to load.
+  let lawnFill = AREA_COL.grass;
+  const lc = document.createElement('canvas'); lc.width = lc.height = cov.n;
+  try { const lg = lc.getContext('2d'), ld = lg.createImageData(cov.n, cov.n);
+    for (let i = 0; i < cov.n * cov.n; i++) { const c = cols[R() < .7 ? 0 : 1], v = .9 + R() * .2; ld.data[i * 4] = c.r * 255 * v; ld.data[i * 4 + 1] = c.g * 255 * v; ld.data[i * 4 + 2] = c.b * 255 * v; ld.data[i * 4 + 3] = 255; }
+    lg.putImageData(ld, 0, 0); const pat = g.createPattern(lc, 'no-repeat'); pat.setTransform(new DOMMatrix().scale(S / cov.n)); lawnFill = pat;
+  } catch (e) { console.warn('lawn pattern', e); }
   const k = S / (2 * half), X = e => (e - (cen[0] - half)) * k, Y = n => ((cen[1] + half) - n) * k;
   const path = pts => { g.moveTo(X(pts[0][0]), Y(pts[0][1])); for (let i = 1; i < pts.length; i++) g.lineTo(X(pts[i][0]), Y(pts[i][1])); };
   const near = pts => pts.some(([e, n]) => Math.abs(e - cen[0]) < half * 1.05 && Math.abs(n - cen[1]) < half * 1.05);
@@ -124,6 +127,7 @@ async function paint(site, cov, half, cen, S, detail) {
   if (detail) { g.setLineDash([3 * k, 6 * k]); g.strokeStyle = '#d9d7cf'; g.lineWidth = Math.max(1, .12 * k); for (const r of roads) if (r.k === 0) { g.beginPath(); path(r.pts); g.stroke(); } g.setLineDash([]); }
   for (const p of site.rail) { const pts = dec(p); if (!near(pts)) continue; g.strokeStyle = RAIL; g.lineWidth = Math.max(1, 3.6 * k); g.beginPath(); path(pts); g.stroke();
     if (detail) { g.strokeStyle = '#4a4744'; g.lineWidth = Math.max(1, 1.6 * k); g.beginPath(); path(pts); g.stroke(); g.strokeStyle = RAIL; g.lineWidth = Math.max(1, 1.3 * k); g.stroke(); } }   // two rails: a dark band with ballast between
+  cc.width = cc.height = lc.width = lc.height = 0;   // give back their memory now: iOS Safari counts it until they are collected
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
 }
 
