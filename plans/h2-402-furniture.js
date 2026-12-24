@@ -57,9 +57,9 @@ export const FURNITURE = [
   P('bowl', 11.83, 8.4, 0, { y: .92 }),
   P('trailing', 9.98, 8.35, 0, { y: .92, drop: .3 }),
 
-  /* dining by the glazing to the terrace: their own 2 x 1 m light oak table, three dark blue upholstered chairs pushed in on each side, none at the ends */
+  /* dining by the glazing to the terrace: their own 2 x 1 m light oak table, three dark blue upholstered chairs pushed in fully on each side, none at the ends */
   P('dining', table.x, table.z, table.rot, { w: table.w, d: table.d, color: '#c8a77c' }),
-  ...around(table, 3, false, { color: '#272a3a' }, 'parsons', .12),
+  ...around(table, 3, false, { color: '#272a3a' }, 'parsons', -.18),   // pushed in until the backs touch the table's edge
   P('globes', table.x, table.z, table.rot, { w: 1.6, n: 4, color: '#f3e7d0' }),
   P('posy', table.x, table.z + .25, 0, { y: .74 }),
   P('candles', table.x, table.z - .45, 0, { y: .74, color: '#b08d57' }),
