@@ -23,8 +23,8 @@ function around(t, perSide, ends, chair, type = 'chair', gap = .3) {
   return out;
 }
 
-const KITCHEN = '#d8cbb8', WALNUT = '#6b4a31', WHITE = '#f1efe9', NAVY = { color: '#283453' };
-const table = { x: 14.25, z: 7.92, rot: 90, w: 2.2, d: .95 };   // 40 cm north of the drawing's spot: the way from the living room out to the terrace runs past its south end
+const KITCHEN = '#d8cbb8', WALNUT = '#6b4a31', WHITE = '#f1efe9';
+const table = { x: 14.25, z: 7.92, rot: 90, w: 2.0, d: 1.0 };   // 40 cm north of the drawing's spot: the way from the living room out to the terrace runs past its south end
 const vanity1 = [5.65, 6.93, 0], vanity2 = [4.08, 8.78, 90];
 
 export const FURNITURE = [
@@ -57,9 +57,9 @@ export const FURNITURE = [
   P('bowl', 11.83, 8.4, 0, { y: .92 }),
   P('trailing', 9.98, 8.35, 0, { y: .92, drop: .3 }),
 
-  /* dining by the glazing to the terrace: a walnut table for eight, dark blue upholstered chairs pushed in, none at the ends */
-  P('dining', table.x, table.z, table.rot, { w: table.w, d: table.d, color: WALNUT }),
-  ...around(table, 4, false, NAVY, 'parsons', .1),
+  /* dining by the glazing to the terrace: their own 2 x 1 m light oak table, three dark blue upholstered chairs pushed in on each side, none at the ends */
+  P('dining', table.x, table.z, table.rot, { w: table.w, d: table.d, color: '#c8a77c' }),
+  ...around(table, 3, false, { color: '#272a3a' }, 'parsons', .12),
   P('globes', table.x, table.z, table.rot, { w: 1.6, n: 4, color: '#f3e7d0' }),
   P('posy', table.x, table.z + .25, 0, { y: .74 }),
   P('candles', table.x, table.z - .45, 0, { y: .74, color: '#b08d57' }),

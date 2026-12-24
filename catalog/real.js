@@ -26,7 +26,7 @@ function fabric(c, o = {}) {
   const m = new THREE.MeshPhysicalMaterial({ map: weave(), bumpMap: weave(), bumpScale: .6, roughness: .92, sheen: .6, sheenRoughness: .7, sheenColor: new THREE.Color(shade(c, .25)), ...o });
   m.color = new THREE.Color(c); return fabrics[k] = m;
 }
-const LEG = '#2b2622', OAKLEG = '#b58a5c';
+const LEG = '#2b2622', OAKLEG = '#b58a5c', OAKLEG2 = '#cfae84';
 // a tapered round leg, splayed a little outward
 function leg(g, x, z, h, c = LEG, r0 = .022, r1 = .014, splay = 0) {
   const me = add(g, new THREE.CylinderGeometry(r1, r0, h, 12), c, x, h / 2, z); me.rotation.z = -Math.sign(x) * splay; me.rotation.x = Math.sign(z) * splay; return me;
@@ -97,18 +97,28 @@ function plant(g, w, d, it) {
 }
 
 /* ---------------- dining and kitchen ---------------- */
+// their chairs: a thick boxy seat cushion and a tall straight back, all in dark blue woven fabric, on square light oak legs
 function parsons(g, w, d, it) {
-  const F = fabric(it.color);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const l = add(g, new THREE.CylinderGeometry(.014, .022, .45, 4), '#1b1a19', sx * (w / 2 - .04), .225, sz * (d / 2 - .045)); l.rotation.y = Math.PI / 4; }
-  rb(g, w, .11, d - .03, .03, F, 0, .44, .015);
-  rb(g, w - .01, .47, .075, .03, F, 0, .54, -d / 2 + .04).rotation.x = -.07;
+  const F = fabric(it.color), L = mat(OAKLEG2, { roughness: .6 }), s = .045, seat = .47, zb = -d / 2 + .05;
+  for (const sx of [-1, 1]) rb(g, s, seat - .1, s, .004, L, sx * (w / 2 - .04), 0, d / 2 - .06);    // front legs, under the cushion
+  for (const sx of [-1, 1]) rb(g, s, seat - .1, s, .004, L, sx * (w / 2 - .04), 0, zb);              // back legs, carried up inside the back
+  rb(g, w, .12, d - .04, .035, F, 0, seat - .12, .02);                                                // the seat cushion
+  const back = rb(g, w - .01, .52, .085, .03, F, 0, seat - .04, zb); back.rotation.x = -.05;         // the back, from under the seat to ~97 cm
 }
 
+// their table: solid light oak, the staves of the top running across its short side
+let oakTopT = null;
+const oakTop = () => oakTopT || (oakTopT = canvasTex(1024, 512, (c, W, H) => { const R = rng(7), n = 20, bw = W / n;
+  for (let i = 0; i < n; i++) { const v = .92 + R() * .14; c.fillStyle = `rgb(${206 * v | 0},${181 * v | 0},${146 * v | 0})`; c.fillRect(i * bw, 0, bw + 1, H);
+    for (let k = 0; k < 9; k++) { const x = i * bw + R() * bw, a = .04 + R() * .08; c.strokeStyle = `rgba(110,80,50,${a})`; c.lineWidth = .6 + R() * 1.4; c.beginPath(); c.moveTo(x, 0);
+      for (let y = 0; y <= H; y += 32) c.lineTo(Math.min(i * bw + bw, Math.max(i * bw, x + Math.sin(y * .01 + k) * 1.5)), y); c.stroke(); }
+    for (let k = 0; k < 14; k++) { c.fillStyle = `rgba(235,210,170,${.08 + R() * .1})`; c.fillRect(i * bw + R() * bw, R() * H, 2 + R() * 6, 1); }   // the oak's flecks
+    c.fillStyle = 'rgba(90,65,40,.18)'; c.fillRect(i * bw, 0, 1, H); } }));   // the glue lines between staves
 function diningTable(g, w, d, it) {
-  const top = mat(it.color, { roughness: .7 });
-  rb(g, w, .04, d, .012, top, 0, .7, 0);
-  rb(g, w - .24, .08, d - .2, .006, top, 0, .62, 0);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const l = add(g, new THREE.CylinderGeometry(.03, .022, .62, 4), shade(it.color, -.08), sx * (w / 2 - .14), .31, sz * (d / 2 - .12)); l.rotation.y = Math.PI / 4; }
+  const top = new THREE.MeshStandardMaterial({ map: oakTop(), roughness: .55 }), edge = mat(OAKLEG2, { roughness: .6 });
+  add(g, new THREE.BoxGeometry(w, .035, d), [edge, edge, top, edge, edge, edge], 0, .7225, 0);   // top face: u along w, v along d, so the grain runs across
+  rb(g, w - .2, .08, d - .16, .006, edge, 0, .625, 0);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) rb(g, .065, .625, .065, .006, edge, sx * (w / 2 - .12), 0, sz * (d / 2 - .1));
 }
 
 function barstool(g, w, d, it) {
