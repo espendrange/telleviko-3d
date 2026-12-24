@@ -80,7 +80,7 @@ export const FURNITURE = [
 
   /* hall: the wardrobe the drawing has across its south end */
   P('wardrobe', 7.08, 10.58, 180, { w: 1.3, d: .6, color: WHITE }),
-  P('art', 7.7, 8.33, 90, { w: .5, photo: 'wedding', cy: 1.5, color: '#cfae84' }),   // their wedding photo, where you come in
+  P('art', 7.7, 8.33, 90, { w: .38, photo: 'wedding', cy: 1.5, color: '#1e1e1e' }),   // their wedding photo, where you come in
   P('art', 6.24, 8.85, 270, { w: .5, style: 'arch', cy: 1.5, color: '#2a2622' }),
   P('coatrack', 7.45, 6.85, 0),
 
