@@ -33,7 +33,6 @@ export const FURNITURE = [
   P('art', 8.04, 12.2, 270, { w: 1.5, land: true, style: 'fjord', cy: 1.6, color: '#2a2622' }),   // a misty fjord over the sofa, as in the render
   P('rug', 9.75, 12.0, 90, { w: 2.4, d: 1.8, color: '#d9ccb4' }),
   P('coffee', 9.6, 11.95, 90, { w: 1.2, d: .65, color: '#2f2a26' }),
-  P('lounge', 10.2, 10.65, 25, { color: '#5a3a24' }),
   P('tvbench', 10.88, 11.6, 90, { w: 1.8, d: .42, color: '#5e3d26' }),
   P('tv', 11.0, 11.6, 90, { w: 1.45, y: .45 }),
   P('floorlamp', 8.3, 10.75, 0, { color: '#2a2a2a' }),
