@@ -38,7 +38,7 @@ export function createLamps({ scene, stage, B, furn, H }) {
     const span = a => Math.max(...ds.map(d => d[a])) - Math.min(...ds.map(d => d[a])), ax = span('x') >= span('z') ? 'x' : 'z';
     const mid = ds.reduce((a, d) => a + d[ax], 0) / ds.length, groups = span(ax) > 3 ? [ds.filter(d => d[ax] <= mid), ds.filter(d => d[ax] > mid)] : [ds];
     groups.forEach((g, i) => emitters.push({ id: 'down-' + room + i, room, x: g.reduce((a, d) => a + d.x, 0) / g.length, y: g[0].y, z: g.reduce((a, d) => a + d.z, 0) / g.length,
-      ...DOWN, angle: 140 * Math.PI / 180, lm: GAIN * DOWN.lm * g.length * (wet.has(room) ? 2 : 1), kind: 'spot', reach: 4 }));
+      ...DOWN, angle: 140 * Math.PI / 180, lm: GAIN * DOWN.lm * g.length * (wet.has(room) ? 2 : room === 'living' ? .45 : 1), kind: 'spot', reach: 4 }));   // the living room's many spots pooled on the island at full strength
   }
   glows.set(B.downlightM, B.downlightM.emissiveIntensity);
   // a room's own daylight (its floor of .5 is light borrowed through a door): a windowless bathroom's lamps are its only light
