@@ -173,15 +173,22 @@ const tour = createTour({
   place(x, z, h, yaw, pitch) { player.x = x; player.z = z; player.h = h; player.yaw = yaw; player.pitch = pitch; player.bob = 0; placeEye(true); },
   setTime: (m, h) => { $('month').value = m; $('hour').value = h; setTime(); },
   openDoor: () => door.open(),
+  dip: o => { $('dip').style.opacity = o; },
   onStop(ended) { document.body.classList.remove('touring'); if (ended) { document.body.classList.add('toured'); return; }
     player.h = 1.62; if (!inside(player.x, player.z) || !B.roomAt(player.x, player.z)) { player.x = player.safe[0]; player.z = player.safe[1]; } stepPlayer(0); },
 });
 // the tour opens from black: the time it takes builds every material's GPU program, so nothing first seen through a
 // window (the other blocks, the fjord's reflections) stops the camera on the way
 let warmed = null;
+// as the screen draws them, and as the bathroom mirrors do: a mirror draws into its own image, unlit by the screen's
+// tone mapping, and each material needs a second program for that (three seconds on a phone at the first mirror)
+function warmUp() { const R = stage.renderer, jobs = [R.compileAsync(scene, eye)], prev = R.getRenderTarget();
+  const mirror = []; scene.traverse(o => { if (o.isMesh && o.getRenderTarget) mirror.push(o); });
+  if (mirror.length) { R.setRenderTarget(mirror[0].getRenderTarget()); jobs.push(R.compileAsync(scene, eye)); R.setRenderTarget(prev); }   // the programs are made at the call; only the waiting is async
+  return Promise.all(jobs).catch(() => {}); }
 async function startTour() { $('menu').classList.remove('open'); $('gear').classList.remove('on'); if (document.pointerLockElement) document.exitPointerLock();
   setMode('walk'); document.body.classList.remove('toured'); document.body.classList.add('touring', 'tourSeen', 'black'); tour.start(); tour.hold(true);
-  warmed = warmed || Promise.race([stage.renderer.compileAsync(scene, eye).catch(() => {}), new Promise(r => setTimeout(r, 6000))]);
+  warmed = warmed || Promise.race([warmUp(), new Promise(r => setTimeout(r, 6000))]);
   await Promise.all([warmed, new Promise(r => setTimeout(r, 900))]);
   if (!document.body.classList.contains('touring')) return;
   document.body.classList.remove('black'); tour.hold(false); }

@@ -9,6 +9,6 @@ const tag = mob ? 'ph' : 'dt';
 await p.screenshot({ path: `shots/play-${tag}-start.png` });
 await p.evaluate(() => { const f = window.__f = []; let l = performance.now(); window.__slow = []; const t0 = l; (function r(n) { f.push(n - l); if (n - l > 60) { const d = window.Telleviko.light(); window.__slow.push(((n - t0) / 1000).toFixed(1) + 's:' + Math.round(n - l) + '[step ' + d.step + ' ao ' + d.ao + ' progs ' + window.Telleviko.progs() + ']'); } l = n; requestAnimationFrame(r); })(l); });
 await (mob ? p.tap('#tourBtn') : p.click('#tourBtn'));
-await p.waitForTimeout(106000); await p.screenshot({ path: `shots/play-${tag}-end.png` });
+await p.waitForTimeout(128000); await p.screenshot({ path: `shots/play-${tag}-end.png` });
 console.log(tag, await p.evaluate(() => { const f = window.__f.slice(30).sort((a, b) => a - b), q = k => f[Math.floor(f.length * k)].toFixed(1); return 'slow ' + window.__slow.join(' ') + ` frames ${f.length} median ${q(.5)}ms p95 ${q(.95)}ms p99 ${q(.99)}ms max ${f[f.length - 1].toFixed(0)}ms; body ${document.body.className}`; }));
 await b.close();

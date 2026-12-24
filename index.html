@@ -53,6 +53,7 @@
   #tourAgain { display: none; } body.toured #tourAgain { display: block; }
   .bar { position: fixed; left: 0; right: 0; height: 0; background: #000; z-index: 3; transition: height 1.2s ease; pointer-events: none; } #barT { top: 0; } #barB { bottom: 0; }
   body.touring .bar { height: 9vh; }
+  #dip { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 2; }
   #fade { position: fixed; inset: 0; background: #000; opacity: 0; transition: opacity 1.6s ease; pointer-events: none; z-index: 2; } body.black #fade { opacity: 1; transition: none; }
   body.touring #gear, body.touring #menu, body.touring #hint, body.touring #cross { display: none !important; }
   #welcome { position: fixed; left: 0; right: 0; top: 38%; text-align: center; color: #fff; font: 300 clamp(30px, 6vw, 64px)/1.1 Georgia, 'Times New Roman', serif; letter-spacing: .02em; text-shadow: 0 2px 24px rgba(0,0,0,.45); opacity: 0; transition: opacity 2.5s ease 1s; pointer-events: none; z-index: 3; }
@@ -77,7 +78,7 @@
 <div id="hint" class="panel"></div>
 <button id="tourBtn" class="panel">&#9654;&ensp;Watch the tour</button>
 <button id="tourAgain" class="panel">&#9654;&ensp;Watch again</button>
-<div id="fade"></div><div id="barT" class="bar"></div><div id="barB" class="bar"></div>
+<div id="fade"></div><div id="dip"></div><div id="barT" class="bar"></div><div id="barB" class="bar"></div>
 <div id="welcome">Velkommen hjem<small>Telleviko &middot; H2-402</small></div>
 <div id="roomTag" class="panel"></div>
 <div id="cross"></div>
