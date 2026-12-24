@@ -51,7 +51,7 @@ export const FURNITURE = [
   P('uppers', 9.885, 6.695, 270, { w: 3.73, d: .35, color: KITCHEN }),
   P('uppers', 10.185, 5.005, 0, { w: .25, d: .35, color: KITCHEN }),   // the corner, closing the run up to the tall units
   P('counter', 10.01, 7.0, 270, { w: 3.13, d: .6, color: KITCHEN, sink: -.39 }),
-  P('island2', 11.83, 7.6, 90, { w: 2.2, d: 1.0, color: KITCHEN, hob: 0, wine: 2 }),
+  P('island2', 11.83, 7.6, 90, { w: 2.2, d: 1.0, color: KITCHEN, hob: 0, wine: true }),
   P('hood', 11.83, 7.6, 90, { color: KITCHEN }),
   P('globes', 11.83, 7.6, 90, { w: 1.3, n: 2, color: '#f3e7d0' }),
   P('bowl', 11.83, 8.4, 0, { y: .92 }),
@@ -64,17 +64,20 @@ export const FURNITURE = [
   P('posy', table.x, table.z + .25, 0, { y: .74 }),
   P('candles', table.x, table.z - .45, 0, { y: .74, color: '#b08d57' }),
 
-  /* library: two reading chairs and a side table by the window, books on the west wall */
-  P('armchair', 13.96, 2.55, 295, { color: '#b9a48a' }),
-  P('armchair', 14.03, 3.6, 215, { color: '#7d6a55' }),
-  P('sidetable', 14.65, 2.85, 0, { w: .45, d: .45, color: WALNUT }),
-  P('bookshelf', 13.39, 4.12, 270, { w: .75, d: .33, color: WHITE }),
-  P('bookshelf', 13.39, 4.87, 270, { w: .75, d: .33, color: WHITE }),
-  P('floorlamp', 13.5, 2.25, 0, { color: '#2a2a2a' }),
-  P('art', 14.45, 1.98, 0, { w: .7, style: 'arch', cy: 1.55, color: '#2a2622' }),
-  P('books', 14.65, 2.85, 20, { y: .52, n: 2 }),
-  P('trailing', 14.6, 2.95, 0, { y: .57 }),
-  P('grass', 15.65, 4.95, 0),
+  /* library: a small sofa on the west wall facing the TV on the east wall, books beside it, and a desk on the north wall,
+     its screen side-on to the window so neither glares */
+  P('sofa', 13.67, 4.38, 270, { w: 1.55, d: .86, color: '#7d8a80' }),
+  P('tvbench', 15.53, 4.53, 90, { w: 1.1, d: .32, color: WALNUT }),
+  P('tv43', 15.56, 4.53, 90, { y: .48 }),
+  P('rug', 14.72, 4.3, 90, { w: 1.5, d: 1.0, color: '#d9ccb4' }),
+  P('bookshelf', 13.39, 2.36, 270, { w: .75, d: .33, color: WHITE }),
+  P('bookshelf', 13.39, 3.11, 270, { w: .75, d: .33, color: WHITE }),
+  P('workdesk', 15.0, 2.27, 0, { color: WALNUT }),
+  P('officechair', 14.95, 2.92, 172, { color: '#4a4f55' }),
+  P('floorlamp', 13.95, 2.2, 0, { color: '#2a2a2a' }),
+  P('art', 15.0, 1.98, 0, { w: .75, land: true, style: 'arch', cy: 1.72, color: '#2a2622' }),
+  P('art', 13.25, 4.38, 270, { w: 1.0, land: true, style: 'water', cy: 1.6, color: '#2a2622' }),
+  P('trailing', 14.5, 2.12, 0, { y: .75 }),
 
   /* hall: the wardrobe the drawing has across its south end */
   P('wardrobe', 7.08, 10.58, 180, { w: 1.3, d: .6, color: WHITE }),

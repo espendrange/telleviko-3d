@@ -51,9 +51,49 @@ function wovenChair(g, w, d, it) {
   add(g, new THREE.BoxGeometry(.4, .3, .1), mat('#8a5a3a', { detail: 'leather', roughness: .6 }), 0, .55, zb + .02).rotation.x = -.3;
 }
 
+// a black under-counter wine cooler, .1 to .88 m up, its front at z = zf facing -z: a lit black cabinet, bottles lying on
+// racks with their necks to you, behind a black-framed glass door
+function wineCooler(g, cx, zf, w, dp) {
+  const K = mat('#121314', { roughness: .4 }), RACK = mat('#a9753f', { roughness: .6 }), STEELM = mat('#8f9496', { metalness: .8, roughness: .35 });
+  const y0 = .1, y1 = .88, t = .018, b = (sx, sy, sz, m, x, y, z) => box(g, sx, sy, sz, m, cx + x, y, zf + z);
+  for (const s of [-1, 1]) b(t, y1 - y0, dp, K, s * (w - t) / 2, y0, dp / 2);
+  b(w, t, dp, K, 0, y0, dp / 2); b(w, .05, dp, K, 0, y1 - .05, dp / 2); b(w, y1 - y0, t, K, 0, y0, dp - t / 2);
+  b(w - .08, .006, .012, mat('#fff1d8', { emissive: '#ffe2b4', emissiveIntensity: 1.6 }), 0, y1 - .057, .06);   // the light strip under the top
+  const iw = w - 2 * t, n = 4, rows = 5, y = r => y0 + .045 + r * .137, GLASSES = ['#7a2433', '#3f6a35', '#cbb468', '#5a1d28'].map(c => mat(c, { roughness: .2 })), FOIL = ['#8a1f2b', '#c2a14d', '#20262b', '#d8d4c8'].map(c => mat(c, { roughness: .4, metalness: .3 }));
+  for (let r = 0; r < rows; r++) {
+    b(iw, .016, .014, RACK, 0, y(r) - .014, .03); for (let i = 0; i <= n; i++) b(.005, .005, .38, STEELM, (iw - .01) * (i / n - .5), y(r) - .004, .225); b(iw, .005, .005, STEELM, 0, y(r) - .004, .4);   // open wire racks with a beech front, so the bottles show from above
+    for (let i = 0; i < n; i++) { if ((r * 5 + i * 3) % 11 === 7) continue;                             // a couple of empty places
+      const x = -iw / 2 + iw * (i + .5) / n, k = (r + i * 2 + (r >> 1)) % 4, cyx = (rad0, rad1, len, m, z) => { const me = add(g, new THREE.CylinderGeometry(rad0, rad1, len, 14), m, cx + x, y(r) + .034, zf + z); me.rotation.x = Math.PI / 2; };
+      cyx(.036, .036, .2, GLASSES[k], .265); cyx(.036, .014, .05, GLASSES[k], .14); cyx(.0145, .0145, .09, FOIL[k], .075); } }   // body, shoulder, foiled neck
+  // the door
+  const f = .028, z = -.012; for (const s of [-1, 1]) b(f, y1 - y0 - .006, .024, K, s * (w / 2 - f / 2 - .002), y0 + .003, z);
+  b(w - .004, f, .024, K, 0, y0 + .003, z); b(w - .004, f + .012, .024, K, 0, y1 - f - .015, z);
+  const pane = b(w - 2 * f, y1 - y0 - 2 * f, .006, new THREE.MeshPhysicalMaterial({ color: '#39424a', transparent: true, opacity: .16, roughness: .05, depthWrite: false }), 0, y0 + f, z); pane.castShadow = false;
+  b(.014, .42, .014, K, w / 2 - .02, .3, -.05); for (const yy of [.33, .67]) b(.012, .012, .03, K, w / 2 - .02, yy, -.035);
+}
+
 Object.assign(CAT, {
   cornersofa: { name: 'Corner sofa with chaise', grp: 'Living', w: 2.85, d: 1.75, h: .82, col: '#8a4b2d', build: cornerSofa },
   lounge: { name: 'Woven lounge chair', grp: 'Living', w: .68, d: .8, h: .78, col: '#5a3a24', build: wovenChair },
+
+  // a 43 inch TV on a low foot, for a bench (it.y = the bench's height)
+  tv43: { name: 'TV 43"', grp: 'Living', w: .96, d: .2, h: .64, pass: true, col: '#151515', build(g, w, d, it) {
+    box(g, w, .56, .035, it.color, 0, .07, 0); add(g, new THREE.BoxGeometry(w - .02, .54, .004), mat('#10171c', { roughness: .25 }), 0, .35, .019);
+    for (const s of [-1, 1]) box(g, .02, .07, d, '#2a2b2d', s * w * .32, 0, 0); } },
+  // a desk with a 27 inch screen on a stand, keyboard and mouse; you sit at the front (+z)
+  workdesk: { name: 'Desk with a computer screen', grp: 'Work', w: 1.3, d: .62, h: .75, col: '#6b4a31', build(g, w, d, it) {
+    const M = mat(it.color, { roughness: .5, detail: 'wood' }), K = '#1c1d1f', S = '#a9acae';
+    add(g, new THREE.BoxGeometry(w, .03, d), M, 0, .735, 0); add(g, new THREE.BoxGeometry(w - .16, .1, .02), M, 0, .67, -d / 2 + .06);
+    legs4(g, w, d, .72, K, .05, .035);
+    const z = -d / 2 + .17; box(g, .22, .01, .17, S, 0, .75, z - .02); box(g, .045, .3, .02, S, 0, .75, z - .05);
+    box(g, .615, .365, .025, K, 0, .87, z);
+    // the screen is on: a quiet desktop picture, glowing no more than paper in daylight
+    const T = canvasTex(512, 288, (c, W, H) => { const s = c.createLinearGradient(0, 0, 0, H); s.addColorStop(0, '#7fa3bd'); s.addColorStop(.6, '#dfe3dc'); s.addColorStop(1, '#5f7f92'); c.fillStyle = s; c.fillRect(0, 0, W, H);
+      for (const [y, a, col] of [[150, 34, '#8ea3ab'], [185, 24, '#5f7b80'], [215, 14, '#3f5a5c']]) { c.fillStyle = col; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 8) c.lineTo(x, y - a * Math.sin(x / 70 + y) - a * .4 * Math.sin(x / 23 + y * 2)); c.lineTo(W, H); c.fill(); }
+      c.fillStyle = 'rgba(20,28,32,.55)'; c.fillRect(0, H - 14, W, 14); });
+    add(g, new THREE.PlaneGeometry(.597, .336), new THREE.MeshBasicMaterial({ map: T, color: '#c4c4c4' }), 0, 1.055, z + .0135).castShadow = false;
+    box(g, .43, .014, .125, '#d9dadb', -.02, .75, .1); box(g, .41, .004, .105, '#f2f2f1', -.02, .764, .1);
+    add(g, new THREE.SphereGeometry(.03, 16, 10), '#f2f2f1', .29, .755, .11).scale.set(1, .6, 1.7); } },
 
   // fully upholstered dining chair (the buyers' picture): straight padded back, thick seat, dark tapered legs
   parsons: { name: 'Upholstered dining chair', grp: 'Dining', w: .47, d: .56, h: .95, pass: true, col: '#283453', build(g, w, d, it) {
@@ -98,16 +138,17 @@ Object.assign(CAT, {
     const cd = d - .25, cz = d / 2 - cd / 2; box(g, w - .1, .1, cd - .06, '#3a3836', 0, 0, cz - .03); box(g, w - .1, .78, cd, it.color, 0, .1, cz); box(g, w, .04, d, TOP, 0, .88, 0).material = TOPM;
     const n = 3; for (let i = 0; i < n; i++) { const x = -(w - .1) / 2 + (w - .1) * (i + .5) / n; box(g, (w - .1) / n - .006, .76, .004, it.color, x, .11, d / 2 + .002); handle(g, x, .8, d / 2 + .01); }
     if (it.hob !== undefined) { box(g, .58, .006, .5, '#141414', it.hob, .92, .1); for (const [a, b] of [[-.14, -.11], [.14, -.11], [-.14, .11], [.14, .11]]) add(g, new THREE.TorusGeometry(.08, .004, 6, 24), '#3a3a3a', it.hob + a, .925, .1 + b).rotation.x = Math.PI / 2; } } },
-  // a big island: cupboards on both long sides (+z the cook's, -z the far side with a wine cooler at it.wine along x),
+  // a big island: cupboards on both long sides (+z the cook's, -z the far side with a wine cooler at its +x end when it.wine),
   // the top running on past the cupboards at the +x end by it.over for stools; it.hob = the hob's centre along x
   island2: { name: 'Kitchen island, both sides', grp: 'Kitchen', w: 2.2, d: 1.0, h: .92, col: '#d8cbb8', build(g, w, d, it) {
-    const F = it.color, ov = it.over || 0, cw = w - ov, cx = -w / 2 + cw / 2;
-    box(g, cw - .1, .1, d - .12, '#3a3836', cx, 0, 0); box(g, cw, .78, d - .04, F, cx, .1, 0); box(g, w, .04, d, TOP, 0, .88, 0).material = TOPM;
-    const side = (s, n, wine) => { for (let i = 0; i < n; i++) { const x = cx - cw / 2 + cw * (i + .5) / n, z = s * (d / 2 - .019);
-      if (i === wine) { box(g, cw / n - .03, .7, .008, '#1b1d1f', x, .14, z - s * .25); box(g, cw / n - .03, .7, .008, '#2a2e30', x, .14, z).material = mat('#2a2e30', { transparent: true, opacity: .35, roughness: .05 }); for (let r = 0; r < 5; r++) for (let b = 0; b < 4; b++) cyl(g, .035, .035, .02, ['#4a1820', '#2d3a1c', '#5a1c24'][(r + b) % 3], x - .15 + b * .1, .22 + r * .13, z - s * .04, 8).rotation.x = Math.PI / 2;
-        box(g, .02, .5, .02, '#9a9da0', x + s * (cw / n / 2 - .06), .3, z + s * .02); continue; }
-      box(g, cw / n - .006, .76, .004, F, x, .11, z + s * .004); handle(g, x, .8, s * (d / 2 - .01)).rotation.y = s > 0 ? 0 : Math.PI; } };
-    side(1, 3, -1); side(-1, 3, it.wine ?? -1);
+    const F = it.color, ov = it.over || 0, cw = w - ov, cx = -w / 2 + cw / 2, x0 = -w / 2, x1 = x0 + cw, zb = -d / 2 + .02;
+    const WW = it.wine ? .4 : 0, WD = .5, END = WW ? .02 : 0, xw = x1 - END - WW;   // the cooler: 40 cm wide, in a recess, an end panel beside it
+    box(g, cw - .1, .1, d - .12, '#3a3836', cx, 0, 0); box(g, w, .04, d, TOP, 0, .88, 0).material = TOPM;
+    if (WW) { box(g, cw, .78, d - .04 - WD, F, cx, .1, WD / 2); box(g, xw - x0, .78, WD, F, (x0 + xw) / 2, .1, zb + WD / 2); box(g, END, .78, WD, F, x1 - END / 2, .1, zb + WD / 2); wineCooler(g, xw + WW / 2, zb, WW, WD); }
+    else box(g, cw, .78, d - .04, F, cx, .1, 0);
+    const side = (s, n, a, b) => { for (let i = 0; i < n; i++) { const x = a + (b - a) * (i + .5) / n, z = s * (d / 2 - .019);
+      box(g, (b - a) / n - .006, .76, .004, F, x, .11, z + s * .004); handle(g, x, .8, s * (d / 2 - .01)).rotation.y = s > 0 ? 0 : Math.PI; } };
+    side(1, 3, x0, x1); side(-1, WW ? 2 : 3, x0, xw);
     if (it.hob !== undefined) { box(g, .58, .006, .5, '#141414', it.hob, .92, .1); for (const [a, b] of [[-.14, -.11], [.14, -.11], [-.14, .11], [.14, .11]]) add(g, new THREE.TorusGeometry(.08, .004, 6, 24), '#3a3a3a', it.hob + a, .925, .1 + b).rotation.x = Math.PI / 2; } } },
   hood: { name: 'Ceiling extractor', grp: 'Kitchen', w: .9, d: .5, h: 2.7, pass: true, flat: true, col: '#d8cbb8', build(g, w, d, it) { box(g, w, .08, d, it.color, 0, (ctx.H || 2.7) - .09, 0); } },
 

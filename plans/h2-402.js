@@ -43,8 +43,10 @@ export const OPENINGS = [
   door('sov9', [5.29, 10.95], [6.11, 10.95]),
   door('bod', [7.78, 6.90], [7.78, 7.71]),
   door('gang-living', [7.78, 8.91], [7.78, 9.83]),
-  door('lib-living', [13.36, 5.30], [15.34, 5.30], { pocket: true }),   // sliding (the arrow)
+  door('lib-living', [14.32, 5.34], [15.34, 5.34], { pocket: true }),   // sliding, into the wall at the a end (the arrow)
 ];
+// walls the tracer misses: the one the library's door slides into is drawn as thin lines round a slot
+export const WALLS = [[[13.2, 5.2532], [14.29, 5.2532], [14.29, 5.4202], [13.2, 5.4202]]];
 
 // rooms: a seed point in each; the tracer floods the floor from it with every opening closed. listed: the drawing's m².
 export const ROOMS = [
@@ -77,7 +79,7 @@ export const VIEWS = [
   { id: 'terrace-door', name: 'Out the terrace door', x: 15.45, z: 9.6, yaw: -1.57, pitch: -0.05 },
   { id: 'living', name: 'Living room', x: 10.3, z: 9.2, yaw: 2.8, pitch: -0.12 },
   { id: 'kitchen', name: 'Kitchen', x: 13.0, z: 9.4, yaw: 1.0, pitch: -0.1 },
-  { id: 'library', name: 'Library', x: 15.2, z: 4.8, yaw: 0.9, pitch: -0.08 },
+  { id: 'library', name: 'Library', x: 14.75, z: 4.95, yaw: 0.25, pitch: -0.14 },
   { id: 'hall', name: 'Front door and hall', x: 6.86, z: 7.07, yaw: 3.14, pitch: -0.08 },
   { id: 'bedroom', name: 'Main bedroom', x: 4.5, z: 10.0, yaw: 2.68, pitch: -0.1 },
   { id: 'bathroom', name: 'Bathroom', x: 5.44, z: 7.07, yaw: 3.14, pitch: -0.35 },

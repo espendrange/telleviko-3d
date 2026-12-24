@@ -52,6 +52,17 @@ function cornerSofa(g, w, d, it) {
   const P2 = rb(g, .4, .38, .13, .1, fabric('#6e7d70'), cx - side * .05, .45, -d / 2 + .42); P2.rotation.set(-.3, -side * .2, -side * .05);
 }
 
+// a small two-seater: slim arms, two seat and two back cushions, a pillow in one corner
+function sofa(g, w, d, it) {
+  const F = fabric(it.color), C = fabric(shade(it.color, .05)), arm = .14, iw = w - 2 * arm;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) leg(g, sx * (w / 2 - .08), sz * (d / 2 - .08), .14, OAKLEG, .022, .015, .08);
+  rb(g, w, .2, d, .04, F, 0, .13, 0); rb(g, w, .5, .16, .06, F, 0, .3, -d / 2 + .08);
+  for (const s of [-1, 1]) { rb(g, arm, .44, d - .02, .06, F, s * (w / 2 - arm / 2), .14, .01);
+    rb(g, iw / 2 - .01, .15, d - .18, .06, C, s * iw / 4, .32, .08);
+    rb(g, iw / 2 - .02, .42, .18, .08, C, s * iw / 4, .42, -d / 2 + .24).rotation.x = -.16; }
+  rb(g, .4, .38, .13, .1, fabric('#cdbb9c'), iw / 2 - .22, .46, -d / 2 + .41).rotation.set(-.3, -.2, -.05);
+}
+
 function armchair(g, w, d, it) {
   const F = fabric(it.color), C = fabric(shade(it.color, .05));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) leg(g, sx * (w / 2 - .07), sz * (d / 2 - .07), .17, OAKLEG, .022, .015, .08);
@@ -191,7 +202,7 @@ function chair(g, w, d, it) {
 }
 
 const OVER = {
-  cornersofa: cornerSofa, armchair, rug, plant, parsons, dining: diningTable, barstool,
+  cornersofa: cornerSofa, sofa, armchair, rug, plant, parsons, dining: diningTable, barstool,
   bed90: bed, bed160: bed, bed180: bed, nightstand, toilet, bathtub, planter, chair,
   outsofa: (g, w, d, it) => outdoor(g, w, d, it, 2), outchair: (g, w, d, it) => outdoor(g, w, d, it, 1),
 };

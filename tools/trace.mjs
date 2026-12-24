@@ -5,7 +5,7 @@
 //   node tools/trace.mjs
 import { chromium } from 'playwright-core';
 import fs from 'fs';
-import { PX, REGION, EXCLUDE, ZONES, OPENINGS, ROOMS, BARRIERS, H } from '../plans/h2-402.js';
+import { PX, REGION, EXCLUDE, ZONES, OPENINGS, ROOMS, BARRIERS, WALLS, H } from '../plans/h2-402.js';
 
 const root = new URL('../', import.meta.url), img = 'data:image/jpeg;base64,' + fs.readFileSync(new URL('refs/h2-402-plan.jpg', root)).toString('base64');
 const b = await chromium.launch({ channel: 'msedge', headless: true }), page = await b.newPage();
@@ -30,6 +30,8 @@ M = morph(morph(M, 2, true), 2, false);
 { const seen = new Uint8Array(M.length); for (let i = 0; i < M.length; i++) { if (!M[i] || seen[i]) continue; const st = [i], comp = []; seen[i] = 1;
     while (st.length) { const k = st.pop(); comp.push(k); const x = k % W, y = (k - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= Hh) continue; const q = yy * W + xx; if (M[q] && !seen[q]) { seen[q] = 1; st.push(q); } } }
     if (comp.length < 600) for (const k of comp) M[k] = 0; } }
+
+for (const P of WALLS) for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) if (inPoly([(x + .5) / PX, (y + .5) / PX], P)) M[y * W + x] = 1;
 
 /* openings: find the wall's centre line and thickness just beside each jamb, and the jambs along it */
 const ops = OPENINGS.map(o => {
