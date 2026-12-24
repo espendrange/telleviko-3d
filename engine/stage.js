@@ -184,6 +184,7 @@ const roomEnvIntensity = () => Math.max(.5 * (.08 * Math.max(state.lit, .35) + .
     // contact shadows a few centimetres deep cannot show a kilometre off
     gtao._overrideVisibility = function () { const cache = this._visibilityCache;
       this.scene.traverse(o => { if (o.visible && (o.userData.noAO || o.isPoints || o.isLine || o.isLine2 || (o.isMesh && !Array.isArray(o.material) && o.material.transparent))) { o.visible = false; cache.push(o); } }); };
+    gtao.normalMaterial.side = THREE.DoubleSide;   // its depth pass culled the ceiling's upward faces, and the roof above showed through it as ghost walls
     gtao.updateGtaoMaterial({ radius: .35, distanceExponent: 1.4, thickness: 1, scale: 1.1, samples: 10, screenSpaceRadius: false });
     gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 10 });
     gtao.blendIntensity = .9; composer.addPass(gtao);
