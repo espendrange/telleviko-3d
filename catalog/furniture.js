@@ -273,10 +273,16 @@ export const CAT={
   // style 'water': pale watercolour washes in place of black strokes; cy: height of the print's centre
   // photo: one of PHOTOS, behind a white mount in a frame of it.color, its height from the picture's own shape
   art:{name:'Art print',grp:'Decor',w:.6,d:.03,h:1.9,pass:true,col:'#1e1e1e',build(g,w,d,it){ const P=it.photo&&PHOTOS[it.photo], cy=it.cy||1.5;
-    if(P){ const m=.045, pw=w-2*m-.04, hh=pw*P.ratio+2*m+.04; box(g,w,hh,.025,it.color,0,cy-hh/2,0); add(g,new THREE.PlaneGeometry(w-.04,hh-.04),mat('#f6f4ef',{roughness:.9}),0,cy,.0132);
+    if(P){ const m=w*.12, pw=w-2*m-.04, hh=pw*P.ratio+2*m+.04; box(g,w,hh,.025,it.color,0,cy-hh/2,0); add(g,new THREE.PlaneGeometry(w-.04,hh-.04),mat('#f6f4ef',{roughness:.9}),0,cy,.0132);
       add(g,new THREE.PlaneGeometry(pw,pw*P.ratio),new THREE.MeshStandardMaterial({map:P.tex,roughness:.45}),0,cy,.0136); return; }
     const hh=w*(it.land?.66:1.33);
     box(g,w,hh,.025,it.color,0,cy-hh/2,0); add(g,new THREE.PlaneGeometry(w-.05,hh-.05),new THREE.MeshStandardMaterial({map:artTex(it.id,it.style),roughness:.8}),0,cy,.0135); }},
+  // a small frame standing on a shelf or counter, leaning back on its strut: it.photo, it.y = the surface's height
+  photoframe:{name:'Standing photo frame',grp:'Decor',w:.15,d:.08,h:.25,flat:true,pass:true,col:'#1e1e1e',build(g,w,d,it){ const P=PHOTOS[it.photo]; if(!P) return;
+    const m=w*.12, pw=w-2*m-.016, hh=pw*P.ratio+2*m+.016, f=new THREE.Group(); f.rotation.x=-.18; g.add(f);
+    box(f,w,hh,.016,it.color,0,0,-.008); add(f,new THREE.PlaneGeometry(w-.016,hh-.016),mat('#f6f4ef',{roughness:.9}),0,hh/2,.0005);
+    add(f,new THREE.PlaneGeometry(pw,pw*P.ratio),new THREE.MeshStandardMaterial({map:P.tex,roughness:.35}),0,hh/2,.001);
+    const s=box(g,.03,hh*.8,.006,it.color,0,0,-.06); s.rotation.x=.35; }},
   // a wooden hook rail with small clothes hanging from it, as under a nursery shelf
   hookrail:{name:'Hook rail with clothes',grp:'Decor',w:.8,d:.15,h:1.4,pass:true,col:'#d6bf98',build(g,w,d,it){ box(g,w,.05,.025,it.color,0,1.38,-d/2+.0125);
     const C=['#f2f1ec','#9fb3c8','#e3d8c3','#2f3a4c','#f7f6f2','#c9d3c0'], n=Math.max(3,Math.round(w/.13));

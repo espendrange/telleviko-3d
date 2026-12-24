@@ -55,6 +55,7 @@ export const FURNITURE = [
   P('globes', 11.83, 7.6, 90, { w: 1.3, n: 2, color: '#f3e7d0' }),
   P('bowl', 11.83, 8.4, 0, { y: .92 }),
   P('trailing', 9.98, 8.35, 0, { y: .92, drop: .3 }),
+  P('photoframe', 9.86, 6.05, 270, { w: .19, y: .92, photo: 'baby', color: '#1e1e1e' }),   // the baby, standing on the counter by the wall
 
   /* dining by the glazing to the terrace: their own 2 x 1 m light oak table, three dark blue upholstered chairs pushed in fully on each side, none at the ends */
   P('dining', table.x, table.z, table.rot, { w: table.w, d: table.d, color: '#c8a77c' }),
@@ -81,7 +82,7 @@ export const FURNITURE = [
   /* hall: the wardrobe the drawing has across its south end */
   P('wardrobe', 7.08, 10.58, 180, { w: 1.3, d: .6, color: WHITE }),
   P('art', 7.7, 8.33, 90, { w: .38, photo: 'wedding', cy: 1.5, color: '#1e1e1e' }),   // their wedding photo, where you come in
-  P('art', 6.24, 8.85, 270, { w: .5, style: 'arch', cy: 1.5, color: '#2a2622' }),
+  P('art', 6.24, 8.85, 270, { w: .3, photo: 'couple', cy: 1.5, color: '#1e1e1e' }),   // and across the hall, a smaller one
   P('coatrack', 7.45, 6.85, 0),
 
   /* main bedroom (15.1 m²): wardrobe along the west wall by the door, a 160 bed with its head to the west wall */
