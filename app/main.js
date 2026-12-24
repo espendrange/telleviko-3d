@@ -108,7 +108,7 @@ const keys = {};
 function pushSeg(p, ax, az, bx, bz, r) { const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1e-9; let t = ((p.x - ax) * dx + (p.z - az) * dz) / L; t = t < 0 ? 0 : t > 1 ? 1 : t;
   const qx = ax + t * dx, qz = az + t * dz, ex = p.x - qx, ez = p.z - qz, d = Math.hypot(ex, ez); if (d < r && d > 1e-6) { p.x += ex / d * (r - d); p.z += ez / d * (r - d); } }
 function resolve(p, r) { for (let i = 0; i < 3; i++) for (const s of B.SEG) { if (Math.abs(s[0] - p.x) > 4 && Math.abs(s[2] - p.x) > 4) continue; pushSeg(p, s[0], s[1], s[2], s[3], r); }
-  for (const q of [door, ...sliding]) { const ds = q.closedSeg(); if (ds) pushSeg(p, ...ds, r); }
+  const ds = door.closedSeg(); if (ds) pushSeg(p, ...ds, r);
   if (!inside(p.x, p.z)) { p.x = player.safe[0]; p.z = player.safe[1]; } else player.safe = [p.x, p.z]; }
 // a doorway lies in the wall's thickness, in no room: standing in a door or an open sliding door is allowed too
 const WAYS = geo.openings.filter(o => o.sill < .05);
@@ -116,7 +116,7 @@ function inDoorway(x, z) { for (const o of WAYS) { const [ax, az] = o.a, [bx, bz
     const t = ((x - ax) * dx + (z - az) * dz) / (L * L), d = Math.abs((x - ax) * dz - (z - az) * dx) / L; if (t > 0 && t < 1 && d < o.t / 2 + .35) return true; } return false; }
 const inside = (x, z) => !!B.roomAt(x, z) || inDoorway(x, z) || door.onLanding(x, z);
 const touch = { move: null, look: null, mx: 0, mz: 0 };
-const tapWalk = createTapWalk({ scene, B, inside, targets: () => [B.floors, furn, B.walls, door.group], player, redirect: p => sliding.reduce((q, s) => s.redirect(q, player), door.redirect(p)) });
+const tapWalk = createTapWalk({ scene, B, inside, targets: () => [B.floors, furn, B.walls, door.group], player, redirect: p => door.redirect(p) });
 function stepPlayer(dt) {
   let mx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + touch.mx, mz = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) + touch.mz;
   const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
@@ -182,7 +182,6 @@ function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now 
   lamps.update(eye.position, null, dt);
   winLight.update(null, stage.state.day);
   if (door.update(player.x, player.z, dt)) stage.invalidate(true);
-  for (const s of sliding) if (s.update(player.x, player.z, dt)) stage.invalidate(true);
   stage.frame(cam); placeLabels(); compass(); }
 requestAnimationFrame(loop);
 
