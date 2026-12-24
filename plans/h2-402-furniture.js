@@ -30,7 +30,7 @@ const vanity1 = [5.65, 6.93, 0], vanity2 = [4.08, 8.78, 90];
 export const FURNITURE = [
   /* living room (the south part): corner sofa on the west wall facing the TV on the east wall, its chaise to the south */
   P('cornersofa', 9.02, 12.58, 270, { w: 3.0, d: 2.0, color: '#8e8f91', chaise: 'left' }),
-  P('art', 8.04, 12.2, 270, { w: 1.5, land: true, style: 'fjord', cy: 1.6, color: '#2a2622' }),   // a misty fjord over the sofa, as in the render
+  P('art', 8.04, 12.2, 270, { w: 1.3, photo: 'bryggen', canvas: true, cy: 1.55, color: '#1c2633' }),   // their Bryggen by night over the sofa
   P('rug', 9.75, 12.0, 90, { w: 2.4, d: 1.8, color: '#d9ccb4' }),
   P('coffee', 9.6, 11.95, 90, { w: 1.2, d: .65, color: '#2f2a26' }),
   P('tvbench', 10.88, 11.6, 90, { w: 1.8, d: .42, color: '#5e3d26' }),
@@ -98,8 +98,7 @@ export const FURNITURE = [
   P('wardrobe', 7.41, 11.67, 90, { w: 1.1, d: .6, color: WHITE }),
   P('bed90', 7.27, 13.35, 0, { w: .9, d: 2.0, color: '#b8ab95' }),
   P('nightstand', 6.55, 12.6, 0, { color: WHITE }),
-  P('art', 5.14, 12.2, 270, { w: .4, style: 'arch', cy: 1.45, color: '#2a2622' }),
-  P('art', 5.14, 12.75, 270, { w: .4, style: 'botanical', cy: 1.45, color: '#2a2622' }),
+  P('art', 5.14, 12.45, 270, { w: .6, photo: 'hearts', cy: 1.5, color: '#1e1e1e' }),   // the children watering the heart tree
   P('tablelamp', 6.55, 12.6, 0, { y: .5 }),
   P('ruground', 6.0, 13.5, 0, { w: 1.1, d: 1.1, color: '#d8cdb8' }),
 

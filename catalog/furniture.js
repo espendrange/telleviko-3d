@@ -271,8 +271,10 @@ export const CAT={
   roundmirror:{name:'Round wall mirror',grp:'Decor',w:.8,d:.03,h:1.85,pass:true,col:'#1e1e1e',build(g,w,d,it){ const r=w/2;
     add(g,new THREE.CylinderGeometry(r,r,.02,48),it.color,0,1.45,0).rotation.x=Math.PI/2; add(g,new THREE.CylinderGeometry(r-.02,r-.02,.022,48),new THREE.MeshStandardMaterial({color:lin('#dfe8ec'),metalness:1,roughness:.05}),0,1.45,.002).rotation.x=Math.PI/2; }},
   // style 'water': pale watercolour washes in place of black strokes; cy: height of the print's centre
-  // photo: one of PHOTOS, behind a white mount in a frame of it.color, its height from the picture's own shape
+  // photo: one of PHOTOS, behind a white mount in a frame of it.color, its height from the picture's own shape;
+  // with it.canvas a painting on a stretched canvas instead: no frame or mount, its edge in it.color
   art:{name:'Art print',grp:'Decor',w:.6,d:.03,h:1.9,pass:true,col:'#1e1e1e',build(g,w,d,it){ const P=it.photo&&PHOTOS[it.photo], cy=it.cy||1.5;
+    if(P&&it.canvas){ const hh=w*P.ratio; box(g,w,hh,.035,it.color,0,cy-hh/2,0); add(g,new THREE.PlaneGeometry(w,hh),new THREE.MeshStandardMaterial({map:P.tex,roughness:.8}),0,cy,.0176); return; }
     if(P){ const m=w*.12, pw=w-2*m-.04, hh=pw*P.ratio+2*m+.04; box(g,w,hh,.025,it.color,0,cy-hh/2,0); add(g,new THREE.PlaneGeometry(w-.04,hh-.04),mat('#f6f4ef',{roughness:.9}),0,cy,.0132);
       add(g,new THREE.PlaneGeometry(pw,pw*P.ratio),new THREE.MeshStandardMaterial({map:P.tex,roughness:.45}),0,cy,.0136); return; }
     const hh=w*(it.land?.66:1.33);

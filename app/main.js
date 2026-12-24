@@ -133,10 +133,13 @@ function stepPlayer(dt) {
 function placeEye(keep = false) {
   // in a doorway you are still in the room you came from: its light holds until you are through
   const r = B.roomAt(player.x, player.z) || (keep || inDoorway(player.x, player.z) ? player.room : null); if (r !== player.room) { player.room = r; roomLight(); if (r) { const t = $('roomTag'); const pc = painted && PAINTS[ROOM_PAINT[r.id]]; t.textContent = `${r.en} · ${r.listed.toFixed(1)} m²${pc ? ' · ' + pc.name : ''}`; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 2200); } }
+  tourWhere();
   eye.position.set(player.x, (r && r.kind === 'out' ? -.03 : 0) + player.h + Math.sin(player.bob) * .015, player.z); eye.rotation.set(player.pitch, player.yaw, 0);
 }
 // one steady light in every room (lamps on where there is little window): adapting per room read as lights going up and
 // down at each door. Only stepping outside changes it.
+// the tour starts at the front door: its button shows only while you stand outside it
+function tourWhere() { document.body.classList.toggle('away', mode !== 'walk' || !!player.room); }
 function roomLight() { const r = player.room; stage.setDaylight(1, mode === 'walk' && !!r && r.kind === 'out'); }
 addEventListener('keydown', e => { const k = e.key.toLowerCase(); keys[k] = true; if (e.target.tagName === 'INPUT') return;
   if (!e.ctrlKey && !e.metaKey) { if (k === '1') setMode('overview'); if (k === '2') setMode('plan'); if (k === '3') setMode('walk'); } });
@@ -163,7 +166,7 @@ function setMode(m) { if (m === mode) return; if (mode === 'walk' && document.po
   cam = m === 'plan' ? ortho : m === 'walk' ? eye : persp; cP.enabled = m === 'overview'; cO.enabled = m === 'plan';
   ['Over', 'Plan', 'Walk'].forEach(k => $('m' + k).classList.toggle('on', m === (k === 'Over' ? 'overview' : k.toLowerCase())));
   stage.setInterior(m === 'walk'); document.body.classList.toggle('walk', m === 'walk'); $('cross').style.display = m === 'walk' && !coarse ? 'block' : 'none'; if (m !== 'walk') { touch.mz = 0; tapWalk.stop(); } $('hint').innerHTML = HINT[m];
-  door.group.visible = m === 'walk';   // the landing walls hid the hall from above
+  tourWhere(); door.group.visible = m === 'walk';   // the landing walls hid the hall from above
   if (m === 'walk') { player.room = null; } roomLight(); applyWalls(); }
 $('mOver').onclick = () => setMode('overview'); $('mPlan').onclick = () => setMode('plan'); $('mWalk').onclick = () => setMode('walk');
 function goTo(v) { player.x = v.x; player.z = v.z; player.safe = [v.x, v.z]; player.yaw = v.yaw; player.pitch = v.pitch; setMode('walk'); player.room = null; stepPlayer(0); history.replaceState(null, '', '#' + v.id); }
