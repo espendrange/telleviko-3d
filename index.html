@@ -47,6 +47,17 @@
   #load { position: fixed; inset: 0; display: grid; place-items: center; color: var(--mute); background: #dfe4e6; z-index: 10; font-size: 15px; }
   #credit { font-size: 10.5px; color: var(--mute); }
   #note { font-size: 12px; color: var(--mute); display: none; } #note b { color: var(--ink); }
+  /* the tour: a button to start it, black bars while it runs, a closing caption */
+  #tourBtn, #tourAgain { left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 44px); transform: translateX(-50%); padding: 11px 20px; border-radius: 999px; font-weight: 600; font-size: 15px; z-index: 4; }
+  body.tourSeen #tourBtn, body.touring #tourBtn { display: none; }
+  #tourAgain { display: none; } body.toured #tourAgain { display: block; }
+  .bar { position: fixed; left: 0; right: 0; height: 0; background: #000; z-index: 3; transition: height 1.2s ease; pointer-events: none; } #barT { top: 0; } #barB { bottom: 0; }
+  body.touring .bar { height: 9vh; }
+  #fade { position: fixed; inset: 0; background: #000; opacity: 0; transition: opacity 1.6s ease; pointer-events: none; z-index: 2; } body.black #fade { opacity: 1; transition: none; }
+  body.touring #gear, body.touring #menu, body.touring #hint, body.touring #cross { display: none !important; }
+  #welcome { position: fixed; left: 0; right: 0; top: 38%; text-align: center; color: #fff; font: 300 clamp(30px, 6vw, 64px)/1.1 Georgia, 'Times New Roman', serif; letter-spacing: .02em; text-shadow: 0 2px 24px rgba(0,0,0,.45); opacity: 0; transition: opacity 2.5s ease 1s; pointer-events: none; z-index: 3; }
+  #welcome small { display: block; font: 400 clamp(13px, 1.6vw, 17px) system-ui, sans-serif; letter-spacing: .25em; text-transform: uppercase; margin-top: 14px; opacity: .85; }
+  body.toured #welcome { opacity: 1; }
   @media (pointer: coarse) { button { padding: 9px 13px; } #hint { font-size: 13px; color: var(--ink); } }
 </style>
 </head>
@@ -55,6 +66,7 @@
 <button id="gear" class="panel" aria-label="Settings" title="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 <div id="menu" class="panel">
 <div id="head"><h1>Telleviko H2-402</h1><div class="sub">Os, Bjørnafjorden · 103.8 m² · top floor · roof terrace 59.3 m². Furnished as drawn. Walls: Jotun Kokos (hallways, living room), Jotun Sand (bedrooms).</div></div>
+<button id="tourMenu" class="seg" style="justify-content:center">&#9654;&ensp;Watch the tour</button>
 <div id="modes" class="seg"><button id="mOver" class="on">Overview</button><button id="mPlan">Plan</button><button id="mWalk">Walk</button></div>
 <div id="walls" class="seg"><button id="wCut" class="on" title="Walls cut low, to see into the rooms">Cut walls</button><button id="wFull" title="Walls and roof at full height">Full</button><button id="wFurn" class="on" title="Furniture from the sales drawing, or the empty rooms">Furnished</button><button id="wPaint" class="on" title="The wall colours they chose, or the builder's white">Chosen colours</button><button id="wInfo" title="What is known and what is a guess">?</button></div>
 <div id="sun"><label>Month <input id="month" type="range" min="0" max="11" step="1" value="5"><output id="monthO">Jun</output></label><label>Time <input id="hour" type="range" min="4" max="23.5" step=".25" value="19"><output id="hourO">19:00</output></label></div>
@@ -63,6 +75,10 @@
 <div id="credit">Terrain and buildings © Kartverket · map data © OpenStreetMap contributors · plan © Arkitektgruppen Cubus</div>
 </div>
 <div id="hint" class="panel"></div>
+<button id="tourBtn" class="panel">&#9654;&ensp;Watch the tour</button>
+<button id="tourAgain" class="panel">&#9654;&ensp;Watch again</button>
+<div id="fade"></div><div id="barT" class="bar"></div><div id="barB" class="bar"></div>
+<div id="welcome">Velkommen hjem<small>Telleviko &middot; H2-402</small></div>
 <div id="roomTag" class="panel"></div>
 <div id="cross"></div>
 <div id="labels"></div>

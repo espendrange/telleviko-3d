@@ -13,6 +13,7 @@ import '../catalog/real.js';
 import '../catalog/bath.js';   // the bathrooms dressed as the prospectus's page 24
 import '../catalog/terrace.js';
 import '../catalog/decor.js';
+import { createTour } from './tour.js';
 import { createTapWalk } from './tapwalk.js';
 import { createLamps } from './lamps.js';
 import { windowLights } from '../engine/windowlight.js';
@@ -126,8 +127,12 @@ function stepPlayer(dt) {
   const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .05));
   for (let i = 0; i < n; i++) { player.x += dx / n; player.z += dz / n; resolve(player, player.r); }
   if (moving) player.bob += dt * sp * 5.5;
+  placeEye();
+}
+// keep: hold the room you were in when the eye is in none (the tour's crane shot over the terrace)
+function placeEye(keep = false) {
   // in a doorway you are still in the room you came from: its light holds until you are through
-  const r = B.roomAt(player.x, player.z) || (inDoorway(player.x, player.z) ? player.room : null); if (r !== player.room) { player.room = r; roomLight(); if (r) { const t = $('roomTag'); const pc = painted && PAINTS[ROOM_PAINT[r.id]]; t.textContent = `${r.en} · ${r.listed.toFixed(1)} m²${pc ? ' · ' + pc.name : ''}`; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 2200); } }
+  const r = B.roomAt(player.x, player.z) || (keep || inDoorway(player.x, player.z) ? player.room : null); if (r !== player.room) { player.room = r; roomLight(); if (r) { const t = $('roomTag'); const pc = painted && PAINTS[ROOM_PAINT[r.id]]; t.textContent = `${r.en} · ${r.listed.toFixed(1)} m²${pc ? ' · ' + pc.name : ''}`; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 2200); } }
   eye.position.set(player.x, (r && r.kind === 'out' ? -.03 : 0) + player.h + Math.sin(player.bob) * .015, player.z); eye.rotation.set(player.pitch, player.yaw, 0);
 }
 // one steady light in every room (lamps on where there is little window): adapting per room read as lights going up and
@@ -138,7 +143,7 @@ addEventListener('keydown', e => { const k = e.key.toLowerCase(); keys[k] = true
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 const coarse = matchMedia('(pointer:coarse)').matches;
-canvas.addEventListener('click', () => { if (mode === 'walk' && !coarse && document.pointerLockElement !== canvas) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} } });
+canvas.addEventListener('click', () => { if (mode === 'walk' && !tour.active && !document.body.classList.contains('toured') && !coarse && document.pointerLockElement !== canvas) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} } });
 addEventListener('mousemove', e => { if (mode !== 'walk' || document.pointerLockElement !== canvas) return; player.yaw -= e.movementX * .0022; player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch - e.movementY * .0022)); });
 // touch and mouse without pointer lock: a drag anywhere looks around; on touch screens the walk button walks
 canvas.addEventListener('pointerdown', e => { if (mode !== 'walk' || document.pointerLockElement === canvas) return; const s = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now() };
@@ -163,6 +168,28 @@ function setMode(m) { if (m === mode) return; if (mode === 'walk' && document.po
 $('mOver').onclick = () => setMode('overview'); $('mPlan').onclick = () => setMode('plan'); $('mWalk').onclick = () => setMode('walk');
 function goTo(v) { player.x = v.x; player.z = v.z; player.safe = [v.x, v.z]; player.yaw = v.yaw; player.pitch = v.pitch; setMode('walk'); player.room = null; stepPlayer(0); history.replaceState(null, '', '#' + v.id); }
 
+/* the tour */
+const tour = createTour({
+  place(x, z, h, yaw, pitch) { player.x = x; player.z = z; player.h = h; player.yaw = yaw; player.pitch = pitch; player.bob = 0; placeEye(true); },
+  setTime: (m, h) => { $('month').value = m; $('hour').value = h; setTime(); },
+  openDoor: () => door.open(),
+  onStop(ended) { document.body.classList.remove('touring'); if (ended) { document.body.classList.add('toured'); return; }
+    player.h = 1.62; if (!inside(player.x, player.z) || !B.roomAt(player.x, player.z)) { player.x = player.safe[0]; player.z = player.safe[1]; } stepPlayer(0); },
+});
+// the tour opens from black: the time it takes builds every material's GPU program, so nothing first seen through a
+// window (the other blocks, the fjord's reflections) stops the camera on the way
+let warmed = null;
+async function startTour() { $('menu').classList.remove('open'); $('gear').classList.remove('on'); if (document.pointerLockElement) document.exitPointerLock();
+  setMode('walk'); document.body.classList.remove('toured'); document.body.classList.add('touring', 'tourSeen', 'black'); tour.start(); tour.hold(true);
+  warmed = warmed || Promise.race([stage.renderer.compileAsync(scene, eye).catch(() => {}), new Promise(r => setTimeout(r, 6000))]);
+  await Promise.all([warmed, new Promise(r => setTimeout(r, 900))]);
+  if (!document.body.classList.contains('touring')) return;
+  document.body.classList.remove('black'); tour.hold(false); }
+$('tourBtn').onclick = startTour; $('tourMenu').onclick = startTour; $('tourAgain').onclick = startTour;
+// a tap, click or key during the tour stops it where it is; after it, the first touch clears the closing caption
+addEventListener('pointerdown', e => { if (tour.active && !e.target.closest('button')) tour.stop(); else if (!e.target.closest('button')) document.body.classList.remove('toured'); }, true);
+addEventListener('keydown', () => { if (tour.active) tour.stop(); }, true);
+
 /* compass: north in the model's frame is the sun's azimuth 0 (engine/stage.js) */
 const NORTH = new THREE.Vector2(Math.sin(-SITE.north * Math.PI / 180), -Math.cos(-SITE.north * Math.PI / 180)), _f = new THREE.Vector3();
 function compass() { let a; if (mode === 'plan') a = Math.atan2(NORTH.x, -NORTH.y); else { cam.getWorldDirection(_f); const fa = Math.atan2(_f.x, -_f.z), na = Math.atan2(NORTH.x, -NORTH.y); a = na - fa; }
@@ -179,7 +206,7 @@ if (window.__diag) { window.__diag.log('modules loaded, building'); import('./di
 land.ready.finally(() => { $('load').style.display = 'none'; goTo(start || SPAWN); if (start && start.id !== 'landing') door.open(); });
 let last = performance.now();
 function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now;
-  if (mode === 'walk') stepPlayer(dt); else if (mode === 'overview') cP.update(); else cO.update();
+  if (tour.active) tour.step(dt); else if (mode === 'walk') stepPlayer(dt); else if (mode === 'overview') cP.update(); else cO.update();
   // every lamp and window light is on all the time, wherever you stand: only the time of day changes them
   lamps.update(eye.position, null, dt);
   winLight.update(null, stage.state.day);
@@ -197,6 +224,8 @@ window.Telleviko = { lamps: () => lamps.debug(), aerial: (px, py, pz, tx, tz) =>
   openings: geo.openings.filter(o => o.sill < .05).map(o => ({ id: o.id, a: o.a, b: o.b, t: o.t, kind: o.kind })), roomAt: (x, z) => (B.roomAt(x, z) || {}).id, rooms: B.rooms.map(r => [r.id, r.area]) };
 // for tools/bench.mjs: ms per forced frame (the GPU waited for), with some kinds of light hidden
 window.Telleviko.step = i => stage.setStep(i);
+window.Telleviko.progs = (names) => names ? stage.renderer.info.programs.map(p => p.name + '|' + p.cacheKey) : stage.renderer.info.programs.length;
+window.Telleviko.tourAt = s => { startTour(); tour.at(s); document.body.classList.remove('black'); };   // tools: the tour's frame at s seconds, held
 window.Telleviko.bench = (n = 30, hide = []) => {
   const gl = stage.renderer.getContext(), px = new Uint8Array(4), off = [];
   scene.traverse(o => { if (o.isLight && o.visible && hide.some(h => o['is' + h])) { o.visible = false; off.push(o); } });

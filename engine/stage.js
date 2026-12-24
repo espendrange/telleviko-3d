@@ -135,6 +135,8 @@ export function createStage(canvas, { site, center, quality = 'auto' }) {
     const d = new THREE.Vector3(Math.sin(a) * Math.cos(el), Math.sin(el), -Math.cos(a) * Math.cos(el));
     const day = THREE.MathUtils.smoothstep(Math.sin(el), -.1, .12), dusk = Math.max(0, 1 - Math.abs(Math.sin(el) - .02) / .14) * (el > -.1 ? 1 : 0);
     // under the horizon the shadow light would come from below: park it overhead and switch it off
+    // the sun keeps casting shadows when it is down (at no strength): switching castShadow rebuilt every material in view, a five-second freeze as it set behind the hill
+    sun.castShadow = true;
     LIGHT_OFF.copy(el > 0 ? d : new THREE.Vector3(0, 1, 0)).multiplyScalar(50); skyU.sunDir.value.copy(d); skyU.day.value = .02 + .98 * day; skyU.dusk.value = dusk;
     const low = Math.max(0, 1 - el / .35);
     sun.color.setRGB(1, .94 - .2 * low, .86 - .4 * low);
@@ -144,7 +146,7 @@ export function createStage(canvas, { site, center, quality = 'auto' }) {
     const am = 1 / (Math.sin(el) + .50572 * Math.pow(Math.max(0, el * 180 / Math.PI) + 6.07995, -1.6364));
     sun.intensity = el > 0 ? 3.2 * Math.exp(-.2 * (am - 1.27)) * THREE.MathUtils.smoothstep(Math.sin(el), 0, .05) : 0;
     skySun.color.copy(sun.color); skySun.intensity = sun.intensity; skySun.position.copy(d).multiplyScalar(1000); skyFill.intensity = .15 + 1.1 * day;
-    sun.intensity *= seen; sun.castShadow = el > 0 && seen > 0; state.behind = el > 0 && seen < .5;
+    sun.intensity *= seen; state.behind = el > 0 && seen < .5;
     fogCol.setRGB(...HAZE).multiplyScalar(.03 + .97 * day); if (scene.fog) scene.fog.color.copy(fogCol); if (skyScene.fog) skyScene.fog.color.copy(fogCol);
     Object.assign(state, { day, el }); renderSky(); fitted = false; fitShadow(...shadowAt); return state;
   }
