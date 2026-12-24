@@ -8,7 +8,7 @@ const p = await ctx.newPage(); p.on('pageerror', e => console.log('pageerror', e
 await p.goto(process.env.URL || 'http://127.0.0.1:8765/'); await p.waitForFunction(() => window.Telleviko?.ready, null, { timeout: 90000 }); await p.evaluate(() => window.Telleviko.ready);
 console.log('coarse', await p.evaluate(() => matchMedia('(pointer:coarse)').matches));
 await p.waitForTimeout(1500); const tag = land ? 'land-' : ''; await p.screenshot({ path: `shots/phone-${tag}overview.png` });
-await p.tap('#mWalk'); await p.waitForTimeout(800);
+await p.tap('#gear'); await p.tap('#mWalk'); await p.tap('#gear'); await p.waitForTimeout(800);
 const cdp = await ctx.newCDPSession(p), T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
 const before = await p.evaluate(() => window.Telleviko.where());
 console.log('walk button', await p.locator('#walkBtn').count() ? 'STILL THERE' : 'gone');

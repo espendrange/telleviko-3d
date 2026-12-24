@@ -18,71 +18,54 @@
   html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #cfd8dd; }
   canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
   .panel { position: fixed; background: var(--bg); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 4px 18px rgba(0,0,0,.08); }
-  #head { top: 12px; left: 12px; padding: 10px 14px; max-width: 340px; }
+  /* everything you can change sits behind the gear, so the view is clean until you need it */
+  #gear { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; z-index: 5; }
+  #gear svg { transition: transform .3s; } #gear.on { background: var(--ink); color: #fff; } #gear.on svg { transform: rotate(60deg); }
+  #menu { top: calc(max(12px, env(safe-area-inset-top)) + 52px); right: max(12px, env(safe-area-inset-right)); width: 360px; max-width: calc(100vw - 24px); max-height: calc(100vh - 80px); overflow: auto; padding: 12px 14px; display: none; flex-direction: column; gap: 10px; z-index: 5; }
+  #menu.open { display: flex; }
   #head h1 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
   #head .sub { color: var(--mute); font-size: 12.5px; margin-top: 2px; }
-  #modes { top: 12px; left: 50%; transform: translateX(-50%); display: flex; padding: 4px; gap: 2px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; }
   button { font: inherit; border: 0; background: transparent; color: var(--ink); padding: 7px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
   button { touch-action: manipulation; }
   @media (hover: hover) { button:hover { background: rgba(0,0,0,.05); } }
   button.on:hover { background: var(--ink); }
   button.on { background: var(--ink); color: #fff; }
-  #sun { bottom: 12px; left: 50%; transform: translateX(-50%); padding: 8px 14px; display: flex; gap: 18px; align-items: center; }
-  #sun label { display: flex; gap: 8px; align-items: center; color: var(--mute); font-size: 12.5px; }
-  #sun output { color: var(--ink); font-variant-numeric: tabular-nums; min-width: 38px; }
-  input[type=range] { width: 150px; accent-color: var(--ink); }
-  #walls { top: 12px; right: 12px; padding: 4px; display: flex; gap: 2px; }
-  #compass { right: 18px; bottom: 18px; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; }
-  #compass svg { transition: transform .1s linear; }
-  #hint { bottom: 70px; left: 50%; transform: translateX(-50%); padding: 6px 12px; font-size: 12.5px; color: var(--mute); white-space: nowrap; }
+  #sun { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; align-items: center; color: var(--mute); font-size: 12.5px; }
+  #sun label { display: contents; }
+  #sun output { color: var(--ink); font-variant-numeric: tabular-nums; min-width: 38px; text-align: right; }
+  input[type=range] { width: 100%; accent-color: var(--ink); }
+  #compassRow { display: flex; align-items: center; gap: 10px; color: var(--mute); font-size: 12.5px; }
+  #compass svg { display: block; transition: transform .1s linear; }
+  #hint { bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); padding: 6px 12px; font-size: 12.5px; color: var(--mute); transition: opacity .6s; pointer-events: none; text-align: center; max-width: 92vw; }
   kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: #fff; color: var(--ink); }
   .label { position: fixed; transform: translate(-50%, -50%); pointer-events: none; text-align: center; font-size: 12px; line-height: 1.2; color: var(--ink); text-shadow: 0 0 3px #fff, 0 0 6px #fff; white-space: nowrap; }
   .label b { display: block; font-weight: 650; font-size: 12.5px; }
   .label span { color: #4b5257; }
-  #roomTag { top: 70px; left: 50%; transform: translateX(-50%); padding: 6px 14px; display: none; font-weight: 600; }
+  #roomTag { top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 6px 14px; display: none; font-weight: 600; white-space: nowrap; max-width: calc(100vw - 140px); overflow: hidden; text-overflow: ellipsis; }
   #cross { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: rgba(255,255,255,.85); box-shadow: 0 0 0 1px rgba(0,0,0,.35); display: none; pointer-events: none; }
   #load { position: fixed; inset: 0; display: grid; place-items: center; color: var(--mute); background: #dfe4e6; z-index: 10; font-size: 15px; }
-  #credit { position: fixed; right: 92px; bottom: 6px; font-size: 10.5px; color: rgba(0,0,0,.5); }
-  #note { right: 12px; top: 64px; padding: 10px 12px; max-width: 270px; font-size: 12px; color: var(--mute); display: none; }
-  #note b { color: var(--ink); }
-  /* the walk button (touch screens, Walk mode): hold it to walk forward */
-  /* phones and tablets: bigger buttons, room for the notch and the home bar, the hint above the sliders */
-  @media (pointer: coarse) {
-    button { padding: 9px 13px; }
-    #head { top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); }
-    #walls { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
-    #sun { bottom: max(12px, env(safe-area-inset-bottom)); }
-    #hint { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 104px); left: calc(50% + 50px); max-width: calc(100vw - 132px) !important; transition: opacity .6s; pointer-events: none; white-space: normal; text-align: center; max-width: 92vw; font-size: 13px; color: var(--ink); }
-    #modes { top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 52px); }
-    #credit { display: none; } }
-  /* narrow screens (a phone held upright): the title only, the wall buttons under it, no compass */
-  @media (max-width: 760px) {
-    #head { max-width: none; right: 12px; padding: 8px 12px; } #head .sub { display: none; } #head h1 { font-size: 15px; }
-    #walls { top: calc(max(12px, env(safe-area-inset-top)) + 46px); left: 12px; right: 12px; justify-content: center; flex-wrap: wrap; }
-    #walls button { padding: 8px 9px; font-size: 13px; }
-    #roomTag { top: calc(max(12px, env(safe-area-inset-top)) + 100px); white-space: nowrap; font-size: 13px; }
-    #note { top: calc(max(12px, env(safe-area-inset-top)) + 100px); left: 12px; right: 12px; max-width: none; }
-    #sun { gap: 10px; padding: 6px 10px; } input[type=range] { width: 90px; } #compass, #credit { display: none; } }
-  /* a phone on its side: little height, so the title goes and the sliders get smaller */
-  @media (pointer: coarse) and (max-height: 500px) {
-    #head { display: none; } #modes { top: max(8px, env(safe-area-inset-top)); bottom: auto; left: max(12px, env(safe-area-inset-left)); transform: none; }
-    #walls { top: max(8px, env(safe-area-inset-top)); left: auto; } #roomTag { top: 60px; } #hint { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 48px); }
-    #sun { bottom: max(8px, env(safe-area-inset-bottom)); } #compass { display: none; } }
+  #credit { font-size: 10.5px; color: var(--mute); }
+  #note { font-size: 12px; color: var(--mute); display: none; } #note b { color: var(--ink); }
+  @media (pointer: coarse) { button { padding: 9px 13px; } #hint { font-size: 13px; color: var(--ink); } }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="head" class="panel"><h1>Telleviko H2-402</h1><div class="sub">Os, Bjørnafjorden · 103.8 m² · top floor · roof terrace 59.3 m². Furnished as drawn. Walls: Jotun Kokos (hallways, living room), Jotun Sand (bedrooms).</div></div>
-<div id="modes" class="panel"><button id="mOver" class="on">Overview</button><button id="mPlan">Plan</button><button id="mWalk">Walk</button></div>
-<div id="walls" class="panel"><button id="wCut" class="on" title="Walls cut low, to see into the rooms">Cut walls</button><button id="wFull" title="Walls and roof at full height">Full</button><button id="wFurn" class="on" title="Furniture from the sales drawing, or the empty rooms">Furnished</button><button id="wPaint" class="on" title="The wall colours they chose, or the builder's white">Chosen colours</button><button id="wInfo" title="What is known and what is a guess">?</button></div>
-<div id="note" class="panel"><b>How this was made.</b> Walls, windows and rooms are traced from the sales drawing (traced room areas agree with the drawing within 2%). The flat is placed on H2's planned outline in Kartverket's map (through the drawing's plan of the whole floor), so the compass and the sun are right. Terrain, trees and houses around come from Kartverket's laser scan and OpenStreetMap; the other Telleviko blocks are their planned outlines. Furniture stands where the sales drawing draws it, in the colours of the prospectus's interior pictures; the terrace and balcony sets follow its cover. The kitchen is the HTH "glatt beige" the prospectus shows.<br><br><b>Guesses:</b> floor height (about 20 m above the sea), ceiling height (2.7 m; the roof is sloped and the sections are not public), window sill and head heights.</div>
-<div id="sun" class="panel"><label>Month <input id="month" type="range" min="0" max="11" step="1" value="5"><output id="monthO">Jun</output></label><label>Time <input id="hour" type="range" min="4" max="23.5" step=".25" value="19"><output id="hourO">19:00</output></label></div>
+<button id="gear" class="panel" aria-label="Settings" title="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+<div id="menu" class="panel">
+<div id="head"><h1>Telleviko H2-402</h1><div class="sub">Os, Bjørnafjorden · 103.8 m² · top floor · roof terrace 59.3 m². Furnished as drawn. Walls: Jotun Kokos (hallways, living room), Jotun Sand (bedrooms).</div></div>
+<div id="modes" class="seg"><button id="mOver" class="on">Overview</button><button id="mPlan">Plan</button><button id="mWalk">Walk</button></div>
+<div id="walls" class="seg"><button id="wCut" class="on" title="Walls cut low, to see into the rooms">Cut walls</button><button id="wFull" title="Walls and roof at full height">Full</button><button id="wFurn" class="on" title="Furniture from the sales drawing, or the empty rooms">Furnished</button><button id="wPaint" class="on" title="The wall colours they chose, or the builder's white">Chosen colours</button><button id="wInfo" title="What is known and what is a guess">?</button></div>
+<div id="sun"><label>Month <input id="month" type="range" min="0" max="11" step="1" value="5"><output id="monthO">Jun</output></label><label>Time <input id="hour" type="range" min="4" max="23.5" step=".25" value="19"><output id="hourO">19:00</output></label></div>
+<div id="compassRow"><div id="compass" title="North"><svg width="44" height="44" viewBox="-22 -22 44 44"><circle r="20" fill="none" stroke="rgba(0,0,0,.15)"/><path d="M0,-17 L5,0 L0,-3 L-5,0Z" fill="#c0392b"/><path d="M0,17 L5,0 L0,3 L-5,0Z" fill="#9aa0a4"/><text y="-6" text-anchor="middle" font-size="7" font-weight="700" fill="#fff" dy="0">N</text></svg></div><span>North</span></div>
+<div id="note"><b>How this was made.</b> Walls, windows and rooms are traced from the sales drawing (traced room areas agree with the drawing within 2%). The flat is placed on H2's planned outline in Kartverket's map (through the drawing's plan of the whole floor), so the compass and the sun are right. Terrain, trees and houses around come from Kartverket's laser scan and OpenStreetMap; the other Telleviko blocks are their planned outlines. Furniture stands where the sales drawing draws it, in the colours of the prospectus's interior pictures; the terrace and balcony sets follow its cover. The kitchen is the HTH "glatt beige" the prospectus shows.<br><br><b>Guesses:</b> floor height (about 20 m above the sea), ceiling height (2.7 m; the roof is sloped and the sections are not public), window sill and head heights.</div>
+<div id="credit">Terrain and buildings © Kartverket · map data © OpenStreetMap contributors · plan © Arkitektgruppen Cubus</div>
+</div>
 <div id="hint" class="panel"></div>
-<div id="compass" class="panel" title="North"><svg width="44" height="44" viewBox="-22 -22 44 44"><circle r="20" fill="none" stroke="rgba(0,0,0,.15)"/><path d="M0,-17 L5,0 L0,-3 L-5,0Z" fill="#c0392b"/><path d="M0,17 L5,0 L0,3 L-5,0Z" fill="#9aa0a4"/><text y="-6" text-anchor="middle" font-size="7" font-weight="700" fill="#fff" dy="0">N</text></svg></div>
 <div id="roomTag" class="panel"></div>
 <div id="cross"></div>
 <div id="labels"></div>
-<div id="credit">Terrain and buildings © Kartverket · map data © OpenStreetMap contributors · plan © Arkitektgruppen Cubus</div>
 <div id="load">Loading the flat and the hillside around it…</div>
 <script>if (/[?&]debug/.test(location.search)) { const t0 = performance.now(), D = window.__diag = { lines: [], log: m => D.lines.push(((performance.now() - t0) / 1000).toFixed(1) + 's ' + m) };
   addEventListener('error', e => D.log('error: ' + (e.message || (e.target && (e.target.src || e.target.href)) || e)), true);
