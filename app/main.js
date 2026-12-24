@@ -173,7 +173,6 @@ const tour = createTour({
   place(x, z, h, yaw, pitch) { player.x = x; player.z = z; player.h = h; player.yaw = yaw; player.pitch = pitch; player.bob = 0; placeEye(true); },
   setTime: (m, h) => { $('month').value = m; $('hour').value = h; setTime(); },
   openDoor: () => door.open(),
-  dip: o => { $('dip').style.opacity = o; },
   onStop(ended) { document.body.classList.remove('touring'); if (ended) { document.body.classList.add('toured'); return; }
     player.h = 1.62; if (!inside(player.x, player.z) || !B.roomAt(player.x, player.z)) { player.x = player.safe[0]; player.z = player.safe[1]; } stepPlayer(0); },
 });
