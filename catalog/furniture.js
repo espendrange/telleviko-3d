@@ -5,6 +5,7 @@
 // placed lamp can change them), at height y; kind 'spot' with a full cone angle in degrees, else it shines all round.
 // ceil: hangs from the ceiling. It is built against ctx.H and moved to the ceiling of the room it is in; light.y
 // is then measured from that ceiling.
+import { PHOTOS } from './photos.js';
 import * as THREE from '../engine/three.js';
 import { mat, lin, shade, canvasTex, OAK, BLACK, WHITE, STEEL } from '../engine/materials.js';
 import { add, box, cyl, legs4, tube, prism } from '../engine/geometry.js';
@@ -270,7 +271,11 @@ export const CAT={
   roundmirror:{name:'Round wall mirror',grp:'Decor',w:.8,d:.03,h:1.85,pass:true,col:'#1e1e1e',build(g,w,d,it){ const r=w/2;
     add(g,new THREE.CylinderGeometry(r,r,.02,48),it.color,0,1.45,0).rotation.x=Math.PI/2; add(g,new THREE.CylinderGeometry(r-.02,r-.02,.022,48),new THREE.MeshStandardMaterial({color:lin('#dfe8ec'),metalness:1,roughness:.05}),0,1.45,.002).rotation.x=Math.PI/2; }},
   // style 'water': pale watercolour washes in place of black strokes; cy: height of the print's centre
-  art:{name:'Art print',grp:'Decor',w:.6,d:.03,h:1.9,pass:true,col:'#1e1e1e',build(g,w,d,it){ const hh=w*(it.land?.66:1.33), cy=it.cy||1.5;
+  // photo: one of PHOTOS, behind a white mount in a light oak frame, its height from the picture's own shape
+  art:{name:'Art print',grp:'Decor',w:.6,d:.03,h:1.9,pass:true,col:'#1e1e1e',build(g,w,d,it){ const P=it.photo&&PHOTOS[it.photo], cy=it.cy||1.5;
+    if(P){ const m=.06, pw=w-2*m-.05, hh=pw*P.ratio+2*m+.05; box(g,w,hh,.025,it.color,0,cy-hh/2,0); add(g,new THREE.PlaneGeometry(w-.05,hh-.05),mat('#f6f4ef',{roughness:.9}),0,cy,.0132);
+      add(g,new THREE.PlaneGeometry(pw,pw*P.ratio),new THREE.MeshStandardMaterial({map:P.tex,roughness:.45}),0,cy,.0136); return; }
+    const hh=w*(it.land?.66:1.33);
     box(g,w,hh,.025,it.color,0,cy-hh/2,0); add(g,new THREE.PlaneGeometry(w-.05,hh-.05),new THREE.MeshStandardMaterial({map:artTex(it.id,it.style),roughness:.8}),0,cy,.0135); }},
   // a wooden hook rail with small clothes hanging from it, as under a nursery shelf
   hookrail:{name:'Hook rail with clothes',grp:'Decor',w:.8,d:.15,h:1.4,pass:true,col:'#d6bf98',build(g,w,d,it){ box(g,w,.05,.025,it.color,0,1.38,-d/2+.0125);
