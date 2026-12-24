@@ -76,7 +76,7 @@ export const FURNITURE = [
   P('officechair', 14.95, 2.92, 172, { color: '#4a4f55' }),
   P('floorlamp', 13.95, 2.2, 0, { color: '#2a2a2a' }),
   P('art', 15.0, 1.98, 0, { w: .75, land: true, style: 'arch', cy: 1.72, color: '#2a2622' }),
-  P('art', 13.25, 4.38, 270, { w: 1.0, land: true, style: 'water', cy: 1.6, color: '#2a2622' }),
+  P('art', 13.25, 4.38, 270, { w: .6, photo: 'streetart', cy: 1.65, color: '#1e1e1e' }),   // the girl with wings, over the library sofa
   P('trailing', 14.5, 2.12, 0, { y: .75 }),
 
   /* hall: the wardrobe the drawing has across its south end */

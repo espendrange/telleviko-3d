@@ -9,5 +9,5 @@ async function load(src) {
   return { tex: t, ratio: img.naturalHeight / img.naturalWidth };
 }
 
-const [wedding, couple, baby] = await Promise.all(['wedding', 'couple', 'baby'].map(n => load(`../photos/${n}.jpg`)));
-export const PHOTOS = { wedding, couple, baby };
+const [wedding, couple, baby, streetart] = await Promise.all(['wedding', 'couple', 'baby', 'streetart'].map(n => load(`../photos/${n}.jpg`)));
+export const PHOTOS = { wedding, couple, baby, streetart };

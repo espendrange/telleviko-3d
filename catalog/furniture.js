@@ -282,7 +282,7 @@ export const CAT={
     const m=w*.12, pw=w-2*m-.016, hh=pw*P.ratio+2*m+.016, f=new THREE.Group(); f.rotation.x=-.18; g.add(f);
     box(f,w,hh,.016,it.color,0,0,-.008); add(f,new THREE.PlaneGeometry(w-.016,hh-.016),mat('#f6f4ef',{roughness:.9}),0,hh/2,.0005);
     add(f,new THREE.PlaneGeometry(pw,pw*P.ratio),new THREE.MeshStandardMaterial({map:P.tex,roughness:.35}),0,hh/2,.001);
-    const s=box(g,.03,hh*.8,.006,it.color,0,0,-.06); s.rotation.x=.35; }},
+    const sh=hh*.6, sz=-.03-sh*Math.tan(.18)-.022, s=box(g,.03,sh,.006,it.color,0,0,sz-sh*Math.tan(.22)); s.rotation.x=.22; }},   // the strut's top stops just behind the frame's back
   // a wooden hook rail with small clothes hanging from it, as under a nursery shelf
   hookrail:{name:'Hook rail with clothes',grp:'Decor',w:.8,d:.15,h:1.4,pass:true,col:'#d6bf98',build(g,w,d,it){ box(g,w,.05,.025,it.color,0,1.38,-d/2+.0125);
     const C=['#f2f1ec','#9fb3c8','#e3d8c3','#2f3a4c','#f7f6f2','#c9d3c0'], n=Math.max(3,Math.round(w/.13));
