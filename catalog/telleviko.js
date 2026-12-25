@@ -1,10 +1,11 @@
 // Pieces the Rådal catalogue (furniture.js) lacks, in the look of the Telleviko prospectus (November 2026):
-// an L sofa, a rattan lounge chair, the HTH kitchen ("glatt beige") and the bathroom fittings.
+// an L sofa, a rattan lounge chair, and the bathroom fittings. The kitchen is in hth.js.
 // Same rules as furniture.js: build(g, w, d, it) stands on y = 0, the front faces +z.
 import * as THREE from '../engine/three.js';
 import { mat, shade, canvasTex, WHITE, CHROME } from '../engine/materials.js';
 import { add, box, cyl, legs4, tube } from '../engine/geometry.js';
 import { CAT, ctx } from './furniture.js';
+import { HTH } from './hth.js';
 // a vertical fade, white at the top to nothing at the bottom, for light washing down a surface
 let _glow; const glowTex = () => { if (_glow) return _glow; const c = document.createElement('canvas'); c.width = 4; c.height = 128; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 128);
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 4, 128);
@@ -51,28 +52,7 @@ function wovenChair(g, w, d, it) {
   add(g, new THREE.BoxGeometry(.4, .3, .1), mat('#8a5a3a', { detail: 'leather', roughness: .6 }), 0, .55, zb + .02).rotation.x = -.3;
 }
 
-// a black under-counter wine cooler, .1 to .88 m up, its front at z = zf facing -z: a lit black cabinet, bottles lying on
-// racks with their necks to you, behind a black-framed glass door
-function wineCooler(g, cx, zf, w, dp) {
-  const K = mat('#121314', { roughness: .4 }), RACK = mat('#a9753f', { roughness: .6 }), STEELM = mat('#8f9496', { metalness: .8, roughness: .35 });
-  const y0 = .1, y1 = .88, t = .018, b = (sx, sy, sz, m, x, y, z) => box(g, sx, sy, sz, m, cx + x, y, zf + z);
-  for (const s of [-1, 1]) b(t, y1 - y0, dp, K, s * (w - t) / 2, y0, dp / 2);
-  b(w, t, dp, K, 0, y0, dp / 2); b(w, .05, dp, K, 0, y1 - .05, dp / 2); b(w, y1 - y0, t, K, 0, y0, dp - t / 2);
-  b(w - .08, .006, .012, mat('#fff1d8', { emissive: '#ffe2b4', emissiveIntensity: 1.6 }), 0, y1 - .057, .06);   // the light strip under the top
-  const iw = w - 2 * t, n = 4, rows = 5, y = r => y0 + .045 + r * .137, GLASSES = ['#7a2433', '#3f6a35', '#cbb468', '#5a1d28'].map(c => mat(c, { roughness: .2 })), FOIL = ['#8a1f2b', '#c2a14d', '#20262b', '#d8d4c8'].map(c => mat(c, { roughness: .4, metalness: .3 }));
-  for (let r = 0; r < rows; r++) {
-    b(iw, .016, .014, RACK, 0, y(r) - .014, .03); for (let i = 0; i <= n; i++) b(.005, .005, .38, STEELM, (iw - .01) * (i / n - .5), y(r) - .004, .225); b(iw, .005, .005, STEELM, 0, y(r) - .004, .4);   // open wire racks with a beech front, so the bottles show from above
-    for (let i = 0; i < n; i++) { if ((r * 5 + i * 3) % 11 === 7) continue;                             // a couple of empty places
-      const x = -iw / 2 + iw * (i + .5) / n, k = (r + i * 2 + (r >> 1)) % 4, cyx = (rad0, rad1, len, m, z) => { const me = add(g, new THREE.CylinderGeometry(rad0, rad1, len, 14), m, cx + x, y(r) + .034, zf + z); me.rotation.x = Math.PI / 2; };
-      cyx(.036, .036, .2, GLASSES[k], .265); cyx(.036, .014, .05, GLASSES[k], .14); cyx(.0145, .0145, .09, FOIL[k], .075); } }   // body, shoulder, foiled neck
-  // the door
-  const f = .028, z = -.012; for (const s of [-1, 1]) b(f, y1 - y0 - .006, .024, K, s * (w / 2 - f / 2 - .002), y0 + .003, z);
-  b(w - .004, f, .024, K, 0, y0 + .003, z); b(w - .004, f + .012, .024, K, 0, y1 - f - .015, z);
-  const pane = b(w - 2 * f, y1 - y0 - 2 * f, .006, new THREE.MeshPhysicalMaterial({ color: '#39424a', transparent: true, opacity: .16, roughness: .05, depthWrite: false }), 0, y0 + f, z); pane.castShadow = false;
-  b(.014, .42, .014, K, w / 2 - .02, .3, -.05); for (const yy of [.33, .67]) b(.012, .012, .03, K, w / 2 - .02, yy, -.035);
-}
-
-Object.assign(CAT, {
+Object.assign(CAT, HTH, {
   cornersofa: { name: 'Corner sofa with chaise', grp: 'Living', w: 2.85, d: 1.75, h: .82, col: '#8a4b2d', build: cornerSofa },
   lounge: { name: 'Woven lounge chair', grp: 'Living', w: .68, d: .8, h: .78, col: '#5a3a24', build: wovenChair },
 
@@ -101,57 +81,6 @@ Object.assign(CAT, {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(g, new THREE.CylinderGeometry(.016, .022, .44, 4), L, sx * (w / 2 - .035), .22, sz * (d / 2 - .045)).rotation.y = Math.PI / 4;
     add(g, new THREE.BoxGeometry(w, .11, d - .03), F, 0, .495, .015);
     const back = add(g, new THREE.BoxGeometry(w - .01, .46, .07), F, 0, .77, -d / 2 + .035); back.rotation.x = -.06; } },
-  // kitchen base run: it.hob, it.sink = their centres along the run (local x), it.dw = the dishwasher's
-  counter: { name: 'Kitchen base units', grp: 'Kitchen', w: 2.4, d: .6, h: .92, col: '#d8cbb8', build(g, w, d, it) {
-    const F = it.color; box(g, w, .1, d - .06, '#3a3836', 0, 0, -.03); box(g, w, .78, d - .02, F, 0, .1, -.01); box(g, w + .01, .03, d + .01, TOP, 0, .89, 0).material = TOPM;
-    const n = Math.max(1, Math.round(w / .6)); for (let i = 0; i < n; i++) { const x = -w / 2 + w * (i + .5) / n; box(g, w / n - .006, .76, .004, F, x, .11, d / 2 - .01); handle(g, x, .82, d / 2); }
-    if (it.hob !== undefined) { box(g, .58, .006, .5, '#141414', it.hob, .92, 0); for (const [a, b] of [[-.14, -.11], [.14, -.11], [-.14, .11], [.14, .11]]) add(g, new THREE.TorusGeometry(.08, .004, 6, 24), '#3a3a3a', it.hob + a, .925, b).rotation.x = Math.PI / 2; }
-    if (it.sink !== undefined) { box(g, .5, .006, .4, '#1f1f20', it.sink, .918, -.02).material = mat('#1f1f20', { roughness: .55 }); cyl(g, .012, .012, .3, CHROME, it.sink, .92, -d / 2 + .08, 10); box(g, .02, .02, .2, CHROME, it.sink, 1.2, -d / 2 + .17); } } },
-  tallunit: { name: 'Fridge column', grp: 'Kitchen', w: .6, d: .6, h: 2.25, col: '#d8cbb8', build(g, w, d, it) {
-    box(g, w, 2.25, d - .02, it.color, 0, 0, -.01); box(g, w - .006, .004, .004, shade(it.color, -.2), 0, 1.2, d / 2); handle(g, w / 2 - .05, 1.0, d / 2, .012).scale.y = 30; handle(g, w / 2 - .05, 1.5, d / 2, .012).scale.y = 30; } },
-  // a wall of full-height units, left to right: it.mods = [[kind, width], ...]; pantry, oven (with a microwave over it), fridge2 (double doors)
-  tallwall: { name: 'Tall units', grp: 'Kitchen', w: 2.7, d: .6, h: 2.25, col: '#d8cbb8', build(g, w, d, it) {
-    const F = it.color, line = shade(F, -.2), z = d / 2, T = (ctx.H || 2.6) - .005, GL = '#16181a';   // to the ceiling
-    box(g, w, .1, d - .06, '#3a3836', 0, 0, -.03); box(g, w, T - .1, d - .02, F, 0, .1, -.01);
-    const door = (x, wd, y0, y1) => { box(g, wd - .006, y1 - y0 - .006, .004, F, x, y0 + .003, z); box(g, wd, .004, .006, line, x, y1, z); };
-    const vbar = (x, y, len) => { const h = handle(g, x, y, z + .005, .012); h.scale.y = len / .04; };
-    let x0 = -w / 2;
-    for (const [kind, wd] of it.mods || [['pantry', w]]) { const x = x0 + wd / 2;
-      if (kind === 'pantry') { door(x, wd, .1, 1.45); door(x, wd, 1.45, T); vbar(x0 + wd - .05, 1.15, .4); vbar(x0 + wd - .05, 1.75, .4); }
-      if (kind === 'oven') { door(x, wd, .1, .78); handle(g, x, .7, z); box(g, wd - .04, .58, .01, GL, x, .82, z); box(g, wd - .1, .025, .03, '#9a9da0', x, 1.33, z + .02);
-        box(g, wd - .04, .36, .01, GL, x, 1.44, z); box(g, wd - .1, .02, .03, '#9a9da0', x, 1.76, z + .02); door(x, wd, 1.84, T); handle(g, x, 1.9, z); }
-      if (kind === 'fridge2') { box(g, .004, T - .1, .006, line, x, .1, z); door(x - wd / 4, wd / 2, .1, T); door(x + wd / 4, wd / 2, .1, T); vbar(x - .04, 1.15, .7); vbar(x + .04, 1.15, .7); }
-      box(g, .004, T - .1, .006, line, x0 + wd, .1, z); x0 += wd; } } },
-  uppers: { name: 'Wall cabinets', grp: 'Kitchen', w: 2.4, d: .35, h: 2.25, pass: true, col: '#d8cbb8', build(g, w, d, it) {
-    // from 1.5 m to the ceiling: a row of tall doors and a row of short ones over them
-    const top = (ctx.H || 2.6) - .005, ln = shade(it.color, -.2), split = Math.min(top - .3, 2.22);
-    box(g, w, top - 1.5, d, it.color, 0, 1.5, 0); box(g, w, .004, .004, ln, 0, split, d / 2);
-    const n = Math.max(1, Math.round(w / .6)); for (let i = 1; i < n; i++) box(g, .004, top - 1.51, .004, ln, -w / 2 + i * w / n, 1.51, d / 2);
-    box(g, w - .02, .01, .02, '#fff6e0', 0, 1.49, d / 2 - .04).material = mat('#fff3d6', { emissive: '#fff3d6', emissiveIntensity: .6 });
-    // the strip's light: a warm wash down the wall behind the worktop and a pool on the worktop, brightest at the strip
-    const wash = (W, H, x, y, z, rx) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: glowTex(), color: '#ffd9a0', transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false }));
-      m.position.set(x, y, z); m.rotation.x = rx; m.renderOrder = 2; g.add(m); return m; };
-    wash(w - .04, .56, 0, 1.2, -d / 2 + .003, 0);
-    const pool = wash(w - .04, .6, 0, .932, -d / 2 + .3, -Math.PI / 2); pool.material = pool.material.clone(); pool.material.opacity = .3; } },
-  // the cupboards face the cook (+z), the overhang on the back (-z) is for stools; it.hob = the hob's centre along x
-  island: { name: 'Kitchen island', grp: 'Kitchen', w: 2.0, d: .8, h: .92, col: '#d8cbb8', build(g, w, d, it) {
-    const cd = d - .25, cz = d / 2 - cd / 2; box(g, w - .1, .1, cd - .06, '#3a3836', 0, 0, cz - .03); box(g, w - .1, .78, cd, it.color, 0, .1, cz); box(g, w, .04, d, TOP, 0, .88, 0).material = TOPM;
-    const n = 3; for (let i = 0; i < n; i++) { const x = -(w - .1) / 2 + (w - .1) * (i + .5) / n; box(g, (w - .1) / n - .006, .76, .004, it.color, x, .11, d / 2 + .002); handle(g, x, .8, d / 2 + .01); }
-    if (it.hob !== undefined) { box(g, .58, .006, .5, '#141414', it.hob, .92, .1); for (const [a, b] of [[-.14, -.11], [.14, -.11], [-.14, .11], [.14, .11]]) add(g, new THREE.TorusGeometry(.08, .004, 6, 24), '#3a3a3a', it.hob + a, .925, .1 + b).rotation.x = Math.PI / 2; } } },
-  // a big island: cupboards on both long sides (+z the cook's, -z the far side with a wine cooler at its +x end when it.wine),
-  // the top running on past the cupboards at the +x end by it.over for stools; it.hob = the hob's centre along x
-  island2: { name: 'Kitchen island, both sides', grp: 'Kitchen', w: 2.2, d: 1.0, h: .92, col: '#d8cbb8', build(g, w, d, it) {
-    const F = it.color, ov = it.over || 0, cw = w - ov, cx = -w / 2 + cw / 2, x0 = -w / 2, x1 = x0 + cw, zb = -d / 2 + .02;
-    const WW = it.wine ? .4 : 0, WD = .5, END = WW ? .02 : 0, xw = x1 - END - WW;   // the cooler: 40 cm wide, in a recess, an end panel beside it
-    box(g, cw - .1, .1, d - .12, '#3a3836', cx, 0, 0); box(g, w, .04, d, TOP, 0, .88, 0).material = TOPM;
-    if (WW) { box(g, cw, .78, d - .04 - WD, F, cx, .1, WD / 2); box(g, xw - x0, .78, WD, F, (x0 + xw) / 2, .1, zb + WD / 2); box(g, END, .78, WD, F, x1 - END / 2, .1, zb + WD / 2); wineCooler(g, xw + WW / 2, zb, WW, WD); }
-    else box(g, cw, .78, d - .04, F, cx, .1, 0);
-    const side = (s, n, a, b) => { for (let i = 0; i < n; i++) { const x = a + (b - a) * (i + .5) / n, z = s * (d / 2 - .019);
-      box(g, (b - a) / n - .006, .76, .004, F, x, .11, z + s * .004); handle(g, x, .8, s * (d / 2 - .01)).rotation.y = s > 0 ? 0 : Math.PI; } };
-    side(1, 3, x0, x1); side(-1, WW ? 2 : 3, x0, xw);
-    if (it.hob !== undefined) { box(g, .58, .006, .5, '#141414', it.hob, .92, .1); for (const [a, b] of [[-.14, -.11], [.14, -.11], [-.14, .11], [.14, .11]]) add(g, new THREE.TorusGeometry(.08, .004, 6, 24), '#3a3a3a', it.hob + a, .925, .1 + b).rotation.x = Math.PI / 2; } } },
-  hood: { name: 'Ceiling extractor', grp: 'Kitchen', w: .9, d: .5, h: 2.7, pass: true, flat: true, col: '#d8cbb8', build(g, w, d, it) { box(g, w, .08, d, it.color, 0, (ctx.H || 2.7) - .09, 0); } },
-
   toilet: { name: 'Wall-hung toilet', grp: 'Bath', w: .38, d: .55, h: .42, col: '#f7f7f4', build(g, w, d, it) {
     add(g, new THREE.BoxGeometry(w, .32, d - .05), CERAMIC, 0, .27, .02).scale.set(1, 1, 1); add(g, new THREE.CylinderGeometry(w / 2, w / 2 - .03, .05, 24), CERAMIC, 0, .44, .1).scale.z = 1.25;
     box(g, .24, .16, .01, '#d9d9d6', 0, 1.0, -d / 2 + .005); } },

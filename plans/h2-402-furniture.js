@@ -1,7 +1,7 @@
 // Furniture for H2-402, placed where the sales drawing draws it (dashed outlines: loose furniture; the kitchen and
 // bathroom fittings solid), in the colours the buyers chose for the flat they looked at first (grey corner sofa,
-// rectangular walnut table with dark blue upholstered chairs, the hob on the island) and the prospectus's pictures
-// (the HTH "glatt beige" kitchen of page 42, the bathroom of page 24). The drawing's round table for ten is a
+// rectangular walnut table with dark blue upholstered chairs, the HTH kitchen as ordered, catalog/hth.js) and the prospectus's pictures
+// (the bathroom of page 24). The drawing's round table for ten is a
 // rectangular one here, as they asked.
 //
 // Units are the model's: metres, x right and z down the drawing. rot is degrees clockwise seen from above; at 0 the
@@ -23,7 +23,7 @@ function around(t, perSide, ends, chair, type = 'chair', gap = .3) {
   return out;
 }
 
-const KITCHEN = '#d8cbb8', WALNUT = '#6b4a31', WHITE = '#f1efe9';
+const WALNUT = '#6b4a31', WHITE = '#f1efe9';
 const table = { x: 14.25, z: 7.92, rot: 90, w: 2.0, d: 1.0 };   // 40 cm north of the drawing's spot: the way from the living room out to the terrace runs past its south end
 const vanity1 = [5.65, 6.93, 0], vanity2 = [4.08, 8.78, 90];
 
@@ -43,19 +43,16 @@ export const FURNITURE = [
   P('vase', 10.9, 12.3, 0, { y: .48, tall: true }),
   P('trailing', 10.9, 10.95, 0, { y: .48 }),
 
-  /* kitchen: the north wall full-height units (pantry, oven tower, double fridge, pantry) from the worktop's corner;
-     the sink run on the west wall with wall cabinets over it; the big island with cupboards both sides and a wine cooler toward the dining table, the hob on it */
-  P('counter', 10.01, 5.13, 0, { w: .6, d: .6, color: KITCHEN }),
-  P('tallwall', 11.665, 5.13, 0, { w: 2.71, d: .6, color: KITCHEN, mods: [['pantry', .6], ['oven', .6], ['fridge2', .91], ['pantry', .6]] }),
-  P('uppers', 9.885, 6.695, 270, { w: 3.73, d: .35, color: KITCHEN }),
-  P('uppers', 10.185, 5.005, 0, { w: .25, d: .35, color: KITCHEN }),   // the corner, closing the run up to the tall units
-  P('counter', 10.01, 7.0, 270, { w: 3.13, d: .6, color: KITCHEN, sink: -.39 }),
-  P('island2', 11.83, 7.6, 90, { w: 2.2, d: 1.0, color: KITCHEN, hob: 0, wine: true }),
-  P('hood', 11.83, 7.6, 90, { color: KITCHEN }),
-  P('globes', 11.83, 7.6, 90, { w: 1.3, n: 2, color: '#f3e7d0' }),
-  P('bowl', 11.83, 8.4, 0, { y: .92 }),
+  /* kitchen, after HTH's perspectives of the one they ordered: the short wall's tall units and corner, the sink run with wall
+     cabinets on the long wall, and the island, a metre from both, its wine cooler toward the dining table */
+  P('hthtall', 11.3775, 5.13, 0),
+  P('hthrun', 10.015, 7.0175, 270, { w: 3.175, units: [['drawers', .4], ['drawers', 1.0], ['drawers', .6], ['door', .6], ['door', .555]], sink: .47 }),
+  P('hthuppers', 9.885, 7.0175, 270, { w: 3.175, corner: .6, n: 5 }),
+  P('hthisland', 11.95, 7.47, 90, { hob: -.05 }),
+  P('globes', 12.0, 7.47, 90, { w: 1.3, n: 2, color: '#f3e7d0' }),
+  P('bowl', 12.2, 8.15, 0, { y: .92 }),
   P('trailing', 9.98, 8.35, 0, { y: .92, drop: .3 }),
-  P('photoframe', 9.86, 6.05, 270, { w: .19, y: .92, photo: 'baby', color: '#1e1e1e' }),   // the baby, standing on the counter by the wall
+  P('photoframe', 9.86, 5.75, 270, { w: .19, y: .92, photo: 'baby', color: '#1e1e1e' }),   // the baby, standing on the counter by the wall
 
   /* dining by the glazing to the terrace: their own 2 x 1 m light oak table, three dark blue upholstered chairs pushed in fully on each side, none at the ends */
   P('dining', table.x, table.z, table.rot, { w: table.w, d: table.d, color: '#c8a77c' }),
