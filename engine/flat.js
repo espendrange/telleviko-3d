@@ -128,21 +128,21 @@ export function buildFlat(scene, geo, extra) {
       // it laps 5 mm into the wall, so no face of it lies in a face of the wall (they would fight and shimmer)
       // its 1 cm edges are too thin for the sun's shadow map: they would show a ragged dark line, so they take no part in it
       for (const me of [bar(o, -.005, .03, 0, o.head + .005, t, lin), bar(o, o.w - .03, o.w + .005, 0, o.head + .005, t, lin), bar(o, 0, o.w, o.head - .03, o.head + .005, t, lin)]) me.castShadow = me.receiveShadow = false;
-      if (!o.pocket && o.w < 1.2) doorLeaf(o);
+      if (!o.pocket && !o.swing && o.w < 1.2) doorLeaf(o);   // swing: app/swingdoor.js
     }
   }
 
   /* door leaves: smooth white, a steel lever. The front door is app/frontdoor.js's; the others stand open
      at a right angle into the room they serve (bedroom, bathroom, store before a living room before a hall), hinged at the jamb
-     nearer a wall */
+     nearer a wall. An opening can say itself which room it opens into; then it is hinged at its a end */
   function doorLeaf(o) {
     const lw = o.w - .06, at = (u, k) => { const p = along(o, u, k, 0); return [p.x, p.z]; }, sideRoom = k => roomAt(...at(o.w / 2, k * (o.t / 2 + .3)));
     if (o.front) return;   // the front door opens as you come up to it: app/frontdoor.js
     const A = sideRoom(1), B = sideRoom(-1), serves = r => !r ? -1 : ['wet', 'bed', 'store'].includes(r.kind) ? 2 : r.kind === 'hall' ? 0 : 1;   // never into a hall or corridor if it can open into a room
-    const side = serves(A) !== serves(B) ? (serves(A) > serves(B) ? 1 : -1) : ((A && A.area) || 0) <= ((B && B.area) || 0) ? 1 : -1, room = side > 0 ? A : B;
+    const side = o.into ? (A && A.id === o.into ? 1 : -1) : serves(A) !== serves(B) ? (serves(A) > serves(B) ? 1 : -1) : ((A && A.area) || 0) <= ((B && B.area) || 0) ? 1 : -1, room = side > 0 ? A : B;
     // the hinge goes at the jamb where a wall runs on past it into the room, so the open leaf lies along that wall
     const walled = u => !(room && inPoly(at(u, side * (o.t / 2 + .45)), room.poly));
-    const hingeB = walled(o.w + .25) && !walled(-.25), uh = hingeB ? o.w - .05 : .05;
+    const hingeB = walled(o.w + .25) && !walled(-.25), uh = !o.into && hingeB ? o.w - .05 : .05;
     bar(o, uh - .02, uh + .02, .005, o.head - .035, lw, leafM, side * (o.t / 2 + lw / 2 + .005));
     const kh = side * (o.t / 2 + lw - .07); for (const f of [-1, 1]) { bar(o, uh + f * .02, uh + f * .06, 1.0, 1.02, .02, steelM, kh); bar(o, uh + f * .05, uh + f * .07, 1.0, 1.02, .12, steelM, kh + side * .05); }
     const p0 = at(uh, side * o.t / 2), p1 = at(uh, side * (o.t / 2 + lw)); leafSegs.push([...p0, ...p1]);
@@ -169,8 +169,9 @@ export function buildFlat(scene, geo, extra) {
   Object.assign(ceilM, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });   // the light the floor, walls and lamps throw back up: a real white ceiling never reads mid-grey
   const lampM = mat('#ffffff', { emissive: '#fff3dc', emissiveIntensity: 1.6 }), rimM = mat('#dcdcda', { metalness: .6, roughness: .35 }), lampG = new THREE.CylinderGeometry(.045, .045, .006, 20), rimG = new THREE.CylinderGeometry(.055, .055, .004, 20);
   // recessed downlights in the halls, corridor, bathrooms and the whole living room and kitchen (they have spots throughout), on a grid kept clear of the walls
-  // the hall, bathrooms and stores have a lowered plasterboard ceiling, 'ca. 220-240 cm' (prospectus p. 36)
-  const ceilY = () => H;   // the prospectus lowers hall and bathroom ceilings to 2.2-2.4 m, but the traced outlines don't meet the walls well enough to show the step
+  // only the bathrooms' are lowered here (extra.low, by kind of room): their outlines are cut square and meet the walls. The hall's traced one
+  // does not, and showed a ragged step
+  const ceilY = r => (extra.low || {})[r.kind] || H;
   const downlights = [];
   for (const r of rooms) { if (!indoor(r) || !(['hall', 'wet'].includes(r.kind) || r.id === 'living')) continue; const xs = r.poly.map(p => p[0]), zs = r.poly.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
     const nx = Math.max(1, Math.round((x1 - x0) / 1.5)), nz = Math.max(1, Math.round((z1 - z0) / 1.5));

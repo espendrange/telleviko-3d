@@ -10,7 +10,9 @@ and drag to look around, and *Add to Home Screen* makes it an app.
 - `tools/site/`: `fetch.cjs` (Kartverket terrain, FKB, OSM into `cache/`), `fit.mjs` (places the plan in H2 through the drawing's 1:500 inset of floor 4, and writes the rest of the floor to `plans/h2-402.rest.json`), `build.cjs` (makes `site/site.json`).
 - `node tools/shot.mjs [view ...]`: headless pictures into `shots/`.
 
-Guesses: floor 4 at 21.4 m above sea level (floor 1 at the uphill ground, three storeys of 3 m below), ceilings 2.7 m and flat, window sills and heads, neighbour heights from storey counts.
+Guesses: floor 4 at 21.4 m above sea level (floor 1 at the uphill ground, three storeys of 3 m below), window sills and heads, neighbour heights from storey counts.
 
 Terrain and buildings © Kartverket (CC BY 4.0), map data © OpenStreetMap contributors (ODbL), floor plan traced from the
 sales drawing © Arkitektgruppen Cubus.
+
+The kitchen, both bathrooms and the ceiling heights (2.65 m, 2.40 m in the bathrooms) follow HTH's dimensioned working drawings of September 2026. Where their walls differ from the sales drawing, `EDITS` in `plans/h2-402.js` corrects the trace; run `node tools/trace.mjs` after changing it.

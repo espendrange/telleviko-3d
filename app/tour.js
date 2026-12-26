@@ -9,7 +9,8 @@ const KEYS = [
   K(0, 6.85, 4.55, 1.62, 6.85, 1.35, 8),          // outside the front door
   K(3.5, 6.85, 5.35, 1.62, 6.85, 1.45, 9),        // the door swings open
   K(7, 6.85, 6.9, 1.62, 6.9, 1.4, 10.5),          // down the hall
-  K(10, 7.25, 7.7, 1.6, 4.6, 1.1, 8.1),           // a glance into the bathroom
+  K(8.6, 7.15, 7.5, 1.62, 7.1, 1.35, 11),         // keeping out of the way of the bathroom's door
+  K(10.6, 7.4, 8.1, 1.6, 4.6, 1.1, 7.95),         // a glance into the bathroom, as its door swings open
   K(13, 7.1, 8.8, 1.62, 7.45, 1.3, 12.0),          // on down the hall
   K(16, 6.95, 9.95, 1.62, 3.0, 1.2, 10.3),        // round into the corridor
   K(19, 5.6, 10.0, 1.62, 2.0, 1.1, 11.0),

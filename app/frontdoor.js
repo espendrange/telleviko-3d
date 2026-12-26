@@ -57,8 +57,8 @@ export function buildFrontDoor(scene, geo, B, LANDING, H) {
   const doorMat = new THREE.Mesh(new THREE.BoxGeometry(.95, .015, .62), new THREE.MeshStandardMaterial({ map: matT, roughness: 1 }));
   doorMat.position.set(mid[0], .0075, mid[1] + out * lz[1] * (o.t / 2 + .4) + out * lz[0] * 0); doorMat.rotation.y = r0; doorMat.receiveShadow = true; g.add(doorMat); mats.push(doorMat.material);
 
-  /* opening: once you come close it swings open and stays open */
-  let angle = 0, goal = 0;
+  /* opening: once you come close it swings open and stays open, but for the while the bathroom's door needs the room it stands in */
+  let angle = 0, goal = 0, held = false, was = 0;
   const seg = [o.a[0], o.a[1], o.b[0], o.b[1]];
   return {
     mats, group: g,
@@ -66,14 +66,16 @@ export function buildFrontDoor(scene, geo, B, LANDING, H) {
     // the shut door as a wall: null once it is open far enough to pass
     closedSeg: () => angle < .9 ? seg : null,
     open() { goal = OPEN; },
+    // shut (and kept shut) while on; tells whether it is out of the way yet
+    makeWay(on) { if (on !== held) { held = on; if (on) { was = goal; goal = 0; } else goal = was; } return angle < .9; },
     // a tap on the door (or the mat) means "go in": a point a metre into the hall
     redirect(p) { const d = Math.abs((p[0] - mid[0]) * lz[0] + (p[1] - mid[1]) * lz[1]), along = Math.abs((p[0] - mid[0]) * Math.cos(r0) - (p[1] - mid[1]) * Math.sin(r0));
       return d < .75 && along < o.w / 2 + .1 ? [mid[0] + lz[0] * hallSide * 1.1, mid[1] + lz[1] * hallSide * 1.1] : p; },
     // returns whether it is still moving (the caller keeps drawing)
     update(px, pz, dt) {
-      if (!goal && Math.hypot(px - mid[0], pz - mid[1]) < REACH) goal = OPEN;
+      if (!goal && !held && Math.hypot(px - mid[0], pz - mid[1]) < REACH) goal = OPEN;
       if (angle === goal) return false;
-      angle = Math.min(goal, angle + dt * 1.8 * (1.15 - angle / OPEN)); if (goal - angle < .002) angle = goal;
+      angle = goal ? Math.min(goal, angle + dt * 1.8 * (1.15 - angle / OPEN)) : Math.max(0, angle - dt * 2.2); if (Math.abs(goal - angle) < .002) angle = goal;
       pivot.rotation.y = r0 - hallSide * angle; return true;
     },
   };

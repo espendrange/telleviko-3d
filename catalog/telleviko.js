@@ -84,16 +84,12 @@ Object.assign(CAT, HTH, {
   toilet: { name: 'Wall-hung toilet', grp: 'Bath', w: .38, d: .55, h: .42, col: '#f7f7f4', build(g, w, d, it) {
     add(g, new THREE.BoxGeometry(w, .32, d - .05), CERAMIC, 0, .27, .02).scale.set(1, 1, 1); add(g, new THREE.CylinderGeometry(w / 2, w / 2 - .03, .05, 24), CERAMIC, 0, .44, .1).scale.z = 1.25;
     box(g, .24, .16, .01, '#d9d9d6', 0, 1.0, -d / 2 + .005); } },
-  vanity: { name: 'Vanity with basin and LED mirror', grp: 'Bath', w: .8, d: .46, h: .9, col: '#f4f3ef', build(g, w, d, it) {
-    box(g, w, .4, d, it.color, 0, .45, 0); box(g, w - .006, .004, .004, shade(it.color, -.15), 0, .65, d / 2); add(g, new THREE.BoxGeometry(w - .02, .02, d - .02), CERAMIC, 0, .86, 0);
-    cyl(g, .012, .015, .18, '#b89a5a', 0, .86, -d / 2 + .07, 10); box(g, .015, .015, .12, '#b89a5a', 0, 1.03, -d / 2 + .12);
-    box(g, w, .8, .02, mat('#dfe8ec', { metalness: 1, roughness: .05 }), 0, 1.15, -d / 2 + .01); for (const s of [-1, 1]) box(g, .03, .7, .006, mat('#fffaf0', { emissive: '#fffaf0', emissiveIntensity: 1.2 }), s * (w / 2 - .06), 1.2, -d / 2 + .025); } },
   bathtub: { name: 'Bathtub', grp: 'Bath', w: .8, d: 1.7, h: .58, col: '#f7f7f4', build(g, w, d, it) {
     const c = it.color, r = .07; box(g, w, .4, d, c); add(g, new THREE.BoxGeometry(w - 2 * r, .01, d - 2 * r), mat('#e9ecec', { roughness: .15 }), 0, .405, 0);   // the basin, hollow to .4
     for (const s of [-1, 1]) { box(g, w, .18, r, c, 0, .4, s * (d / 2 - r / 2)); box(g, r, .18, d, c, s * (w / 2 - r / 2), .4, 0); }
     cyl(g, .018, .018, .12, CHROME, 0, .58, -d / 2 + .035, 10); } },
   shower: { name: 'Walk-in shower with glass wall', grp: 'Bath', w: .9, d: .9, h: 2.0, pass: true, flat: true, col: '#8d8a84', build(g, w, d, it) {
-    box(g, w, .006, d, it.color, 0, 0, 0); add(g, new THREE.BoxGeometry(w * .75, 2.0, .01), glass(), w / 8, 1.0, d / 2 - .01); box(g, w * .75, .012, .012, '#1e1e1e', w / 8, 2.0, d / 2 - .01);
+    box(g, w, .006, d, it.color, 0, 0, 0); add(g, new THREE.BoxGeometry(w, 2.1, .01), glass(), 0, 1.05, d / 2 - .01); box(g, w, .012, .012, '#1e1e1e', 0, 2.1, d / 2 - .01);
     cyl(g, .012, .012, 1.9, '#1e1e1e', -w / 2 + .08, 0, -d / 2 + .06, 8); cyl(g, .12, .12, .01, '#1e1e1e', -w / 2 + .22, 2.05, -d / 2 + .2, 24); } },
   washer: { name: 'Washing machine', grp: 'Bath', w: .6, d: .6, h: .85, col: '#1f2124', build(g, w, d, it) {
     box(g, w, .85, d, it.color); add(g, new THREE.TorusGeometry(.17, .03, 10, 32), '#4a4d52', 0, .42, d / 2); add(g, new THREE.CircleGeometry(.15, 32), mat('#2c3138', { roughness: .1 }), 0, .42, d / 2 + .002); } },

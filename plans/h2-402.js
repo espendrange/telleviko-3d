@@ -3,7 +3,8 @@
 // 10.01.2025, 1:100 on A4 landscape). The walls come from the drawing's black; what is here is what the drawing does
 // not say on its own.
 export const PX = 1600 / 29.7;   // A4 landscape at 1:100: 1600 px across 297 mm, so 53.87 px a metre (the traced room areas agree)
-export const H = 2.6;            // living room, kitchen, bedrooms: 'ca. 260 (5) cm' (prospectus p. 36); see LOW in engine/flat.js
+export const H = 2.65;           // living room, kitchen, bedrooms: 2650 on HTH's kitchen drawings ('ca. 260 (5) cm', prospectus p. 36)
+export const LOW = { wet: 2.4 };  // lowered ceilings by kind of room: 2400 on HTH's drawings of both bathrooms
 export const DOOR = 2.1;         // interior door head
 
 // the part of the drawing that is the plan (the title block, inset and locator below it are not)
@@ -26,8 +27,8 @@ const door = (id, a, b, o = {}) => ({ id, kind: 'door', a, b, sill: 0, head: DOO
 export const OPENINGS = [
   // to the roof terrace: the library's window, the living room's window and sliding door on the east, two windows south
   win('lib-e', [15.94, 2.69], [15.94, 3.82], 0.4, 2.3),
-  win('liv-e', [15.94, 6.12], [15.94, 7.23], 0.1, 2.4),
-  slide('liv-slide', [15.94, 7.35], [15.94, 9.79]),
+  win('liv-e', [15.94, 6.12], [15.94, 7.305], 0.1, 2.4),       // 1200, then 107 to the sliding door's 2400 (HTH)
+  slide('liv-slide', [15.94, 7.412], [15.94, 9.79]),
   win('liv-t1', [12.83, 10.11], [13.99, 10.11], 0.1, 2.4),
   win('liv-t2', [14.11, 10.11], [15.27, 10.11], 0.1, 2.4),
   // the living room's other windows, and the bedrooms'
@@ -37,8 +38,8 @@ export const OPENINGS = [
   win('sov9-s', [5.33, 14.61], [6.51, 14.61], 0.8, 2.3),
   // doors
   door('front', [6.32, 6.55], [7.34, 6.55], { front: true }),      // from the stair landing
-  door('bath1', [6.14, 7.44], [6.14, 8.30]),
-  door('bath2', [2.59, 9.29], [3.37, 9.29]),                          // the en-suite, from the main bedroom
+  door('bath1', [6.14, 7.43], [6.14, 8.33], { swing: true }),       // opens out into the hall as you come to it: app/swingdoor.js
+  door('bath2', [2.69, 9.34], [3.58, 9.34], { into: 'sov15' }),    // the en-suite: out into the main bedroom, hinged at the a end
   door('sov15', [5.02, 9.43], [5.02, 10.35]),
   door('sov9', [5.29, 10.95], [6.11, 10.95]),
   door('bod', [7.78, 6.90], [7.78, 7.71]),
@@ -47,6 +48,17 @@ export const OPENINGS = [
 ];
 // walls the tracer misses: the one the library's door slides into is drawn as thin lines round a slot
 export const WALLS = [[[13.2, 5.2532], [14.29, 5.2532], [14.29, 5.4202], [13.2, 5.4202]]];
+// Where HTH's working drawings (kitchen revision 10, bathrooms revisions 4 and 6, September 2026) differ from the sales
+// drawing: rectangles [x0, z0, x1, z1] filled with wall (1) or cleared (0) in this order. Their sizes are measured from the
+// walls that stay put: the outer walls, the hall's side of the bathroom wall and the kitchen's long wall.
+export const EDITS = [
+  [1, 1.90, 6.55, 6.12, 9.35], [1, 2.50, 9.20, 2.668, 9.3926],     // both bathrooms closed, then cut out again
+  [0, 4.396, 6.69, 6.0514, 9.29], [0, 4.058, 8.28, 4.5, 9.29],     // Bad 1: 1655 x 2600, the shower's alcove 1010 wide and 1993 deep
+  [0, 1.9676, 6.94, 3.899, 9.29], [0, 1.9676, 6.79, 2.968, 7.1],   // Bad 2: 1931 x 2350, 2500 at the shower's 1000
+  [0, 6.03, 7.414, 6.24, 8.344], [0, 2.668, 9.27, 3.598, 9.42],    // their doors, 930 each
+  [0, 13.0, 4.8262, 13.128, 5.46],                                 // the tall units' recess 3438 wide
+  [1, 7.85, 8.426, 9.6896, 8.526], [0, 7.8891, 8.526, 9.73, 8.70], // the sink wall 3700 long, its end the store's wall
+];
 
 // rooms: a seed point in each; the tracer floods the floor from it with every opening closed. listed: the drawing's m².
 export const ROOMS = [
@@ -82,8 +94,8 @@ export const VIEWS = [
   { id: 'library', name: 'Library', x: 14.75, z: 4.95, yaw: 0.25, pitch: -0.14 },
   { id: 'hall', name: 'Front door and hall', x: 6.86, z: 7.07, yaw: 3.14, pitch: -0.08 },
   { id: 'bedroom', name: 'Main bedroom', x: 4.5, z: 10.0, yaw: 2.68, pitch: -0.1 },
-  { id: 'bathroom', name: 'Bathroom', x: 5.44, z: 7.07, yaw: 3.14, pitch: -0.35 },
-  { id: 'ensuite', name: 'En-suite bathroom', x: 2.83, z: 8.91, yaw: 0, pitch: -0.3 },
+  { id: 'bathroom', name: 'Bathroom', x: 5.75, z: 7.6, yaw: 2.75, pitch: -0.2 },
+  { id: 'ensuite', name: 'En-suite bathroom', x: 3.6, z: 8.75, yaw: 1.15, pitch: -0.2 },
 ];
 export const SPAWN = VIEWS[0];   // the visit starts on the landing, at the front door
 

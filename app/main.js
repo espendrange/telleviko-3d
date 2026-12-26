@@ -7,7 +7,7 @@ import { buildSite } from '../engine/site.js';
 import { buildFlat, slab } from '../engine/flat.js';
 import { surfMat, mat, setFurnishing } from '../engine/materials.js';
 import { esc } from '../engine/util.js';
-import { SITE, VIEWS, SPAWN, BALCONY, LANDING, PAINTS, ROOM_PAINT } from '../plans/h2-402.js';
+import { SITE, LOW, VIEWS, SPAWN, BALCONY, LANDING, PAINTS, ROOM_PAINT } from '../plans/h2-402.js';
 import { CAT, ctx } from '../catalog/telleviko.js';
 import '../catalog/real.js';
 import '../catalog/bath.js';   // the bathrooms dressed as the prospectus's page 24
@@ -19,6 +19,7 @@ import { createLamps } from './lamps.js';
 import { windowLights } from '../engine/windowlight.js';
 import { buildFrontDoor } from './frontdoor.js';
 import { buildSlidingDoor } from './slidingdoor.js';
+import { buildSwingDoor } from './swingdoor.js';
 import { mergeByMaterial } from '../engine/merge.js';   // the softer builds replace the block ones
 import { FURNITURE } from '../plans/h2-402-furniture.js';
 
@@ -27,13 +28,13 @@ const geo = await (await fetch('plans/h2-402.geo.json')).json(), H = geo.H;
 const CEN = { x: 10, z: 13 };
 const canvas = $('c'), stage = createStage(canvas, { site: SITE, center: CEN }), { scene } = stage;
 const land = buildSite(scene, stage, 'site/site.json', { coarse: matchMedia('(pointer:coarse)').matches });
-const B = buildFlat(scene, geo, { balcony: BALCONY });
+const B = buildFlat(scene, geo, { balcony: BALCONY, low: LOW });
 const winLight = windowLights(scene, geo, B.roomAt, r => r.kind !== 'out');
 
 /* furniture: each piece from the catalogue, turned and placed; the solid ones are walls for the walker */
-ctx.H = H;
+ctx.H = H; ctx.wall = B.paint.living;   // the plasterboard over the kitchen cabinets is painted with the walls
 // before WALL_SEGS: the landing's walls are walls, not furniture that goes when the flat is shown empty
-const door = buildFrontDoor(scene, geo, B, LANDING, H), sliding = geo.openings.filter(o => o.pocket).map(o => buildSlidingDoor(o, B));
+const door = buildFrontDoor(scene, geo, B, LANDING, H), sliding = geo.openings.filter(o => o.pocket).map(o => buildSlidingDoor(o, B)), swings = geo.openings.filter(o => o.swing).map(o => buildSwingDoor(o, B, door));
 const furn = new THREE.Group(), hanging = [], WALL_SEGS = B.SEG.length; scene.add(furn);
 for (const it of FURNITURE) { const c = CAT[it.type]; if (!c) { console.warn('no catalogue type', it.type); continue; }
   const w = it.w ?? c.w, d = it.d ?? c.d, g = new THREE.Group(), inner = new THREE.Group(); setFurnishing(true); c.build(inner, w, d, { color: c.col, ...it }, c.h); setFurnishing(false); mergeByMaterial(inner); g.add(inner); g.userData.type = it.type;
@@ -42,7 +43,7 @@ for (const it of FURNITURE) { const c = CAT[it.type]; if (!c) { console.warn('no
   const a = -it.rot * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), q = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([lx, lz]) => [it.x + lx * ca + lz * sa, it.z - lx * sa + lz * ca]);
   for (let i = 0; i < 4; i++) B.SEG.push([...q[i], ...q[(i + 1) % 4]]); }
 // what stands indoors is lit as the rooms are, also when you look in from the terrace
-{ const inside = new Set([...B.inside, ...door.mats, ...sliding.flatMap(s => s.mats)]); for (const g of furn.children) { const r = B.roomAt(g.position.x, g.position.z); if (!r || r.kind === 'out') continue;
+{ const inside = new Set([...B.inside, ...door.mats, ...[...sliding, ...swings].flatMap(s => s.mats)]); for (const g of furn.children) { const r = B.roomAt(g.position.x, g.position.z); if (!r || r.kind === 'out') continue;
     g.traverse(o => { if (o.material) for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial) inside.add(m); }); }
   stage.setInsideMaterials(inside); }
 const lamps = createLamps({ scene, stage, B, furn, H });
@@ -109,7 +110,7 @@ const keys = {};
 function pushSeg(p, ax, az, bx, bz, r) { const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1e-9; let t = ((p.x - ax) * dx + (p.z - az) * dz) / L; t = t < 0 ? 0 : t > 1 ? 1 : t;
   const qx = ax + t * dx, qz = az + t * dz, ex = p.x - qx, ez = p.z - qz, d = Math.hypot(ex, ez); if (d < r && d > 1e-6) { p.x += ex / d * (r - d); p.z += ez / d * (r - d); } }
 function resolve(p, r) { for (let i = 0; i < 3; i++) for (const s of B.SEG) { if (Math.abs(s[0] - p.x) > 4 && Math.abs(s[2] - p.x) > 4) continue; pushSeg(p, s[0], s[1], s[2], s[3], r); }
-  const ds = door.closedSeg(); if (ds) pushSeg(p, ...ds, r);
+  for (const d of [door, ...swings]) { const ds = d.closedSeg(); if (ds) pushSeg(p, ...ds, r); }
   if (!inside(p.x, p.z)) { p.x = player.safe[0]; p.z = player.safe[1]; } else player.safe = [p.x, p.z]; }
 // a doorway lies in the wall's thickness, in no room: standing in a door or an open sliding door is allowed too
 const WAYS = geo.openings.filter(o => o.sill < .05);
@@ -117,7 +118,7 @@ function inDoorway(x, z) { for (const o of WAYS) { const [ax, az] = o.a, [bx, bz
     const t = ((x - ax) * dx + (z - az) * dz) / (L * L), d = Math.abs((x - ax) * dz - (z - az) * dx) / L; if (t > 0 && t < 1 && d < o.t / 2 + .35) return true; } return false; }
 const inside = (x, z) => !!B.roomAt(x, z) || inDoorway(x, z) || door.onLanding(x, z);
 const touch = { move: null, look: null, mx: 0, mz: 0 };
-const tapWalk = createTapWalk({ scene, B, inside, targets: () => [B.floors, furn, B.walls, door.group], player, redirect: p => door.redirect(p) });
+const tapWalk = createTapWalk({ scene, B, inside, targets: () => [B.floors, furn, B.walls, door.group], player, redirect: p => swings.reduce((q, s) => s.redirect(q, player), door.redirect(p)) });
 function stepPlayer(dt) {
   let mx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + touch.mx, mz = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) + touch.mz;
   const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
@@ -219,7 +220,7 @@ function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now 
   // every lamp and window light is on all the time, wherever you stand: only the time of day changes them
   lamps.update(eye.position, null, dt);
   winLight.update(null, stage.state.day);
-  if (door.update(player.x, player.z, dt)) stage.invalidate(true);
+  { let m = door.update(player.x, player.z, dt); for (const s of swings) m = s.update(mode === 'walk' ? player : null, dt) || m; if (m) stage.invalidate(true); }
   stage.frame(cam); placeLabels(); compass(); }
 requestAnimationFrame(loop);
 

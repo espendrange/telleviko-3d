@@ -25,7 +25,7 @@ function around(t, perSide, ends, chair, type = 'chair', gap = .3) {
 
 const WALNUT = '#6b4a31', WHITE = '#f1efe9';
 const table = { x: 14.25, z: 7.92, rot: 90, w: 2.0, d: 1.0 };   // 40 cm north of the drawing's spot: the way from the living room out to the terrace runs past its south end
-const vanity1 = [5.65, 6.93, 0], vanity2 = [4.08, 8.78, 90];
+const vanity1 = [5.541, 9.0415, 180], vanity2 = [2.216, 8.79, 270];
 
 export const FURNITURE = [
   /* living room (the south part): corner sofa on the west wall facing the TV on the east wall, its chaise to the south */
@@ -43,16 +43,17 @@ export const FURNITURE = [
   P('vase', 10.9, 12.3, 0, { y: .48, tall: true }),
   P('trailing', 10.9, 10.95, 0, { y: .48 }),
 
-  /* kitchen, after HTH's perspectives of the one they ordered: the short wall's tall units and corner, the sink run with wall
-     cabinets on the long wall, and the island, a metre from both, its wine cooler toward the dining table */
-  P('hthtall', 11.3775, 5.13, 0),
-  P('hthrun', 10.015, 7.0175, 270, { w: 3.175, units: [['drawers', .4], ['drawers', 1.0], ['drawers', .6], ['door', .6], ['door', .555]], sink: .47 }),
-  P('hthuppers', 9.885, 7.0175, 270, { w: 3.175, corner: .6, n: 5 }),
-  P('hthisland', 11.95, 7.47, 90, { hob: -.05 }),
-  P('globes', 12.0, 7.47, 90, { w: 1.3, n: 2, color: '#f3e7d0' }),
-  P('bowl', 12.2, 8.15, 0, { y: .92 }),
-  P('trailing', 9.98, 8.35, 0, { y: .92, drop: .3 }),
-  P('photoframe', 9.86, 5.75, 270, { w: .19, y: .92, photo: 'baby', color: '#1e1e1e' }),   // the baby, standing on the counter by the wall
+  /* kitchen, after HTH's working drawings (revision 10): from the corner of the two walls at (9.6896, 4.8262), the short
+     wall's 3438 of corner and tall units; the sink run, ending 3615 down the long wall, its wall cabinets at 3599; the island
+     1100 from the run and 1135 from the tall units (cabinet to cabinet), its wine cooler at the end by the ovens */
+  P('hthtall', 11.4086, 5.1357, 0),
+  P('hthrun', 10.0021, 6.946, 270, { w: 2.99, units: [['drawers', .5], ['drawers', 1.0], ['sink', .6], ['door', .6], ['door', .25]] }),
+  P('hthuppers', 9.8601, 6.9002, 270, { w: 3.05, corner: .549, units: [.6, .6, .6, .6, .575], glass: [2, 3] }),
+  P('hthisland', 11.975, 7.541, 90),
+  P('globes', 11.975, 7.541, 90, { w: 1.2, n: 2, color: '#f3e7d0' }),
+  P('bowl', 12.2, 8.12, 0, { y: .89 }),
+  P('trailing', 9.96, 8.2, 0, { y: .89, drop: .3 }),
+  P('photoframe', 9.86, 5.75, 270, { w: .19, y: .89, photo: 'baby', color: '#1e1e1e' }),   // the baby, standing on the counter by the wall
 
   /* dining by the glazing to the terrace: their own 2 x 1 m light oak table, three dark blue upholstered chairs pushed in fully on each side, none at the ends */
   P('dining', table.x, table.z, table.rot, { w: table.w, d: table.d, color: '#c8a77c' }),
@@ -99,25 +100,28 @@ export const FURNITURE = [
   P('tablelamp', 6.55, 12.6, 0, { y: .5 }),
   P('ruground', 6.0, 13.5, 0, { w: 1.1, d: 1.1, color: '#d8cdb8' }),
 
-  /* bathroom (4.1 m²): washing machine and vanity on the north wall, toilet on the west, shower in the south-west corner */
-  P('washer', 4.77, 7.0, 0),
-  P('vanity', ...vanity1, { w: .7, d: .45 }),
-  P('toilet', 4.75, 7.87, 270),
-  P('shower', 4.9, 8.79, 180, { w: .85, d: .85 }),
-  /* dressed as page 24: green towels and robe, soaps and a candle on the basin, a trailing plant, rattan, black fittings */
-  P('towels', 6.0, 8.75, 90),
-  P('soaps', ...at(...vanity1, .2, -.13), vanity1[2], { y: .87 }),
-  P('plantshelf', 4.77, 6.82, 0),
-  P('brush', 4.6, 8.2, 270),
-  /* en-suite (5.1 m²): shower in the north-east corner, toilet and vanity on the east side */
-  P('shower', 3.4, 7.24, 0, { w: .87, d: .87 }),
-  P('toilet', 3.56, 7.92, 90),
-  P('vanity', ...vanity2, { w: .8, d: .45 }),
-  P('robe', 2.07, 7.6, 270),
-  P('towels', 2.02, 8.5, 270),
-  P('soaps', ...at(...vanity2, .2, -.13), vanity2[2], { y: .87 }),
-  P('basket', 2.25, 8.95, 0),
-  P('brush', 3.6, 8.45, 90),
+  /* bathroom, HTH's Bad 1: washing machine by the door, toilet on the west wall, shower in the south-west
+     alcove, and on the south wall the vanity with wooden fronts under a mirror cabinet */
+  P('washer', 5.751, 6.99, 0),
+  P('vanity', ...vanity1, { color: '#a08468', mirror: 1.299 }),
+  P('toilet', 4.671, 7.766, 270),
+  P('shower', 4.508, 8.84, 270),
+  /* dressed as the prospectus's page 24: green towels and robe, soaps and a candle on the basin, a trailing plant, rattan, black fittings */
+  P('towels', 4.9, 6.74, 0),
+  P('soaps', ...at(...vanity1, .27, -.15), vanity1[2], { y: .85 }),
+  P('plantshelf', 5.75, 6.81, 0),
+  P('brush', 4.48, 8.14, 270),
+  /* en-suite, HTH's Bad 2: white vanity and tall cabinet on the west wall, shower in the north-west corner,
+     toilet on the boxed-out north wall */
+  P('shower', 2.418, 7.24, 0),
+  P('toilet', 3.528, 7.215, 0),
+  P('vanity', ...vanity2, { mirror: 1.278 }),
+  P('bathtall', 2.1371, 8.15, 270),
+  P('robe', 3.8, 8.05, 90),
+  P('towels', 3.85, 8.8, 90),
+  P('soaps', ...at(...vanity2, .27, -.15), vanity2[2], { y: .85 }),
+  P('basket', 3.7, 8.45, 0),
+  P('brush', 3.15, 7.03, 0),
 
   /* roof terrace as the developer's render of this flat: a pergola over the sliding doors, a lounge corner in the middle facing
      the fjord with a pouf and a round table, a hanging egg chair in the passage, the grill in the north corner, grass in planters */

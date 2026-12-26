@@ -5,7 +5,7 @@
 //   node tools/trace.mjs
 import { chromium } from 'playwright-core';
 import fs from 'fs';
-import { PX, REGION, EXCLUDE, ZONES, OPENINGS, ROOMS, BARRIERS, WALLS, H } from '../plans/h2-402.js';
+import { PX, REGION, EXCLUDE, ZONES, OPENINGS, ROOMS, BARRIERS, WALLS, EDITS, H } from '../plans/h2-402.js';
 
 const root = new URL('../', import.meta.url), img = 'data:image/jpeg;base64,' + fs.readFileSync(new URL('refs/h2-402-plan.jpg', root)).toString('base64');
 const b = await chromium.launch({ channel: 'msedge', headless: true }), page = await b.newPage();
@@ -32,6 +32,7 @@ M = morph(morph(M, 2, true), 2, false);
     if (comp.length < 600) for (const k of comp) M[k] = 0; } }
 
 for (const P of WALLS) for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) if (inPoly([(x + .5) / PX, (y + .5) / PX], P)) M[y * W + x] = 1;
+for (const [v, x0, z0, x1, z1] of EDITS) for (let y = Math.round(z0 * PX); y < Math.round(z1 * PX); y++) for (let x = Math.round(x0 * PX); x < Math.round(x1 * PX); x++) M[y * W + x] = v;
 
 /* openings: find the wall's centre line and thickness just beside each jamb, and the jambs along it */
 const ops = OPENINGS.map(o => {
