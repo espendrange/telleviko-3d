@@ -15,6 +15,7 @@ import '../catalog/terrace.js';
 import '../catalog/decor.js';
 import { createTour } from './tour.js';
 import { createTapWalk } from './tapwalk.js';
+import { createStepBack } from './stepback.js';
 import { createLamps } from './lamps.js';
 import { windowLights } from '../engine/windowlight.js';
 import { buildFrontDoor } from './frontdoor.js';
@@ -77,7 +78,8 @@ const cP = new THREE.OrbitControls(persp, canvas), cO = new THREE.OrbitControls(
 cP.target.set(CEN.x, 0, CEN.z); { const k = Math.min(2.4, Math.max(1, 1.3 * innerHeight / innerWidth)); persp.position.set(CEN.x + 16 * k, 22 * k, CEN.z - 26 * k); }   // a phone held upright stands further back to fit the flat's width cP.enableDamping = true; cP.maxPolarAngle = Math.PI * .49; cP.minDistance = 4; cP.maxDistance = 900;
 cO.enableRotate = false; cO.target.set(CEN.x, 0, CEN.z); ortho.position.set(CEN.x, 60, CEN.z + .001); ortho.up.set(0, 0, -1); cO.screenSpacePanning = true; cO.enableDamping = true;
 let mode = 'overview', cam = persp, wallLow = true;
-function resize() { const w = innerWidth, h = innerHeight; persp.aspect = eye.aspect = w / h; eye.fov = w < h ? 90 : 72;   // upright, a wider angle so a room is more than a slice
+const lensFor = (w, h) => w < h ? 90 : 72;
+function resize() { const w = innerWidth, h = innerHeight; persp.aspect = eye.aspect = w / h; eye.fov = lensFor(w, h);   // upright, a wider angle so a room is more than a slice
   persp.updateProjectionMatrix(); eye.updateProjectionMatrix();
   const s = 15; ortho.left = -s * w / h; ortho.right = s * w / h; ortho.top = s; ortho.bottom = -s; ortho.updateProjectionMatrix(); stage.resize(); }
 addEventListener('resize', resize); resize();
@@ -118,6 +120,7 @@ function inDoorway(x, z) { for (const o of WAYS) { const [ax, az] = o.a, [bx, bz
 const inside = (x, z) => !!B.roomAt(x, z) || inDoorway(x, z) || door.onLanding(x, z);
 const touch = { move: null, look: null, mx: 0, mz: 0 };
 const tapWalk = createTapWalk({ scene, B, inside, targets: () => [B.floors, furn, B.walls, door.group], player, redirect: p => door.redirect(p) });
+const back = createStepBack({ B, furn, inside, player, furnished: () => furnished, wallSegs: () => { const w = B.SEG.slice(0, WALL_SEGS), d = door.closedSeg(); if (d) w.push(d); return w; } });
 function stepPlayer(dt) {
   let mx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + touch.mx, mz = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) + touch.mz;
   const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
@@ -126,7 +129,8 @@ function stepPlayer(dt) {
   if (moving) tapWalk.stop(); else { const w = tapWalk.step(dt); if (w) { dx = w[0] * sp * dt; dz = w[1] * sp * dt; moving = Math.hypot(...w) > .05; } }   // a tapped spot, when no key or button walks
   const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .05));
   for (let i = 0; i < n; i++) { player.x += dx / n; player.z += dz / n; resolve(player, player.r); }
-  if (moving) player.bob += dt * sp * 5.5;
+  if (moving) { player.bob += dt * sp * 5.5; back.reset(); }
+  back.step(dt);
   placeEye();
 }
 // keep: hold the room you were in when the eye is in none (the tour's crane shot over the terrace)
@@ -134,7 +138,8 @@ function placeEye(keep = false) {
   // in a doorway you are still in the room you came from: its light holds until you are through
   const r = B.roomAt(player.x, player.z) || (keep || inDoorway(player.x, player.z) ? player.room : null); if (r !== player.room) { player.room = r; roomLight(); if (r) { const t = $('roomTag'); const pc = painted && PAINTS[ROOM_PAINT[r.id]]; t.textContent = `${r.en} · ${r.listed.toFixed(1)} m²${pc ? ' · ' + pc.name : ''}`; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 2200); } }
   tourWhere();
-  eye.position.set(player.x, (r && r.kind === 'out' ? -.03 : 0) + player.h + Math.sin(player.bob) * .015, player.z); eye.rotation.set(player.pitch, player.yaw, 0);
+  const f = back.fov(lensFor(innerWidth, innerHeight)); if (Math.abs(f - eye.fov) > 1e-4) { eye.fov = f; eye.updateProjectionMatrix(); }
+  eye.position.set(player.x + back.offset.x, (r && r.kind === 'out' ? -.03 : 0) + player.h + Math.sin(player.bob) * .015, player.z + back.offset.z); eye.rotation.set(player.pitch, player.yaw, 0);
 }
 // one steady light in every room (lamps on where there is little window): adapting per room read as lights going up and
 // down at each door. Only stepping outside changes it.
@@ -147,29 +152,38 @@ addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 const coarse = matchMedia('(pointer:coarse)').matches;
 canvas.addEventListener('click', () => { if (mode === 'walk' && !tour.active && !document.body.classList.contains('toured') && !coarse && document.pointerLockElement !== canvas) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} } });
-addEventListener('mousemove', e => { if (mode !== 'walk' || document.pointerLockElement !== canvas) return; player.yaw -= e.movementX * .0022; player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch - e.movementY * .0022)); });
+addEventListener('mousemove', e => { if (mode !== 'walk' || document.pointerLockElement !== canvas) return; const k = .0022 * back.turn; player.yaw -= e.movementX * k; player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch - e.movementY * k)); });
+// two fingers pinch (app/stepback.js) and never turn you or start a walk: after a pinch, looking waits for a new touch
+const fingers = new Map(); let pinch0 = 0;
+const spread = () => { const [a, b] = fingers.values(); return Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)); };
+canvas.addEventListener('wheel', e => { if (mode !== 'walk' || tour.active) return; e.preventDefault(); back.begin(); back.set(back.z - e.deltaY * (e.deltaMode ? 33 : 1) * (e.ctrlKey ? .01 : .0015)); }, { passive: false });
 // touch and mouse without pointer lock: a drag anywhere looks around; on touch screens the walk button walks
-canvas.addEventListener('pointerdown', e => { if (mode !== 'walk' || document.pointerLockElement === canvas) return; const s = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now() };
-  if (!touch.look) { touch.look = s; canvas.setPointerCapture(e.pointerId); } });
+canvas.addEventListener('pointerdown', e => { if (mode !== 'walk' || document.pointerLockElement === canvas) return; const s = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now(), yaw: player.yaw, pitch: player.pitch };
+  canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, s);
+  if (fingers.size === 1) touch.look = s;
+  else if (fingers.size === 2) { const l = touch.look; if (l && s.t0 - l.t0 < 300) { player.yaw = l.yaw; player.pitch = l.pitch; }   // the first finger of a pinch may have slid before the second landed
+    touch.look = null; tapWalk.stop(); pinch0 = spread(); back.begin(); } });
 canvas.addEventListener('pointermove', e => { if (mode !== 'walk') return;
+  const g = fingers.get(e.pointerId); if (g && !touch.look) { g.x = e.clientX; g.y = e.clientY; if (pinch0 && fingers.size === 2) back.pinch(spread() / pinch0); return; }
   if (touch.look && e.pointerId === touch.look.id && Math.hypot(e.clientX - touch.look.x0, e.clientY - touch.look.y0) > 10) tapWalk.look();   // look around while a tapped walk goes on
-  if (touch.look && e.pointerId === touch.look.id) { player.yaw += (e.clientX - touch.look.x) * .004; player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch + (e.clientY - touch.look.y) * .004)); touch.look.x = e.clientX; touch.look.y = e.clientY; }
+  if (touch.look && e.pointerId === touch.look.id) { const k = .004 * back.turn; player.yaw += (e.clientX - touch.look.x) * k; player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch + (e.clientY - touch.look.y) * k)); touch.look.x = e.clientX; touch.look.y = e.clientY; }
 });
 // a quick tap that hardly moved, on a touch screen: walk there
-const endTouch = e => { const l = touch.look; if (coarse && l && e.pointerId === l.id && e.type === 'pointerup' && performance.now() - l.t0 < 350 && Math.hypot(e.clientX - l.x0, e.clientY - l.y0) < 10) tapWalk.tap(e.clientX, e.clientY, eye); if (touch.look && e.pointerId === touch.look.id) touch.look = null;  };
+const endTouch = e => { fingers.delete(e.pointerId); if (pinch0 && fingers.size < 2) { pinch0 = 0; back.end(); } const l = touch.look; if (coarse && l && e.pointerId === l.id && e.type === 'pointerup' && performance.now() - l.t0 < 350 && Math.hypot(e.clientX - l.x0, e.clientY - l.y0) < 10) { if (!tapWalk.tap(e.clientX, e.clientY, eye) && tapWalk.why === 'here') back.reset(); }   /* where you stand already: back to your own eyes */ if (touch.look && e.pointerId === touch.look.id) touch.look = null;  };
 canvas.addEventListener('pointerup', endTouch); canvas.addEventListener('pointercancel', endTouch);
 
 /* modes and places */
 const HINT = { overview: coarse ? 'One finger: turn · pinch: zoom · two fingers: move' : 'Drag to orbit · scroll to zoom · right-drag to pan', plan: coarse ? 'One finger: move · pinch: zoom' : 'Drag to pan · scroll to zoom · the drawing\'s orientation: the terrace faces the fjord',
-  walk: coarse ? 'Tap where you want to go · drag to look around, also on the way' : 'Click to look around · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> faster · <kbd>Esc</kbd> release the mouse' };
+  walk: coarse ? 'Tap where you want to go · drag to look around · pinch to step back' : 'Click to look around · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> faster · scroll to step back · <kbd>Esc</kbd> release the mouse' };
 function setMode(m) { if (m === mode) return; if (mode === 'walk' && document.pointerLockElement) document.exitPointerLock(); mode = m;
   cam = m === 'plan' ? ortho : m === 'walk' ? eye : persp; cP.enabled = m === 'overview'; cO.enabled = m === 'plan';
   ['Over', 'Plan', 'Walk'].forEach(k => $('m' + k).classList.toggle('on', m === (k === 'Over' ? 'overview' : k.toLowerCase())));
   stage.setInterior(m === 'walk'); document.body.classList.toggle('walk', m === 'walk'); $('cross').style.display = m === 'walk' && !coarse ? 'block' : 'none'; if (m !== 'walk') { touch.mz = 0; tapWalk.stop(); } $('hint').innerHTML = HINT[m];
+  back.reset(true); fingers.clear(); pinch0 = 0; touch.look = null;
   tourWhere(); door.group.visible = m === 'walk';   // the landing walls hid the hall from above
   if (m === 'walk') { player.room = null; } roomLight(); applyWalls(); }
 $('mOver').onclick = () => setMode('overview'); $('mPlan').onclick = () => setMode('plan'); $('mWalk').onclick = () => setMode('walk');
-function goTo(v) { player.x = v.x; player.z = v.z; player.safe = [v.x, v.z]; player.yaw = v.yaw; player.pitch = v.pitch; setMode('walk'); player.room = null; stepPlayer(0); history.replaceState(null, '', '#' + v.id); }
+function goTo(v) { player.x = v.x; player.z = v.z; player.safe = [v.x, v.z]; player.yaw = v.yaw; player.pitch = v.pitch; setMode('walk'); back.reset(true); player.room = null; stepPlayer(0); history.replaceState(null, '', '#' + v.id); }
 
 /* the tour */
 const tour = createTour({
@@ -189,7 +203,7 @@ function warmUp() { const R = stage.renderer, jobs = [R.compileAsync(scene, eye)
   if (mirror.length) { R.setRenderTarget(mirror[0].getRenderTarget()); jobs.push(R.compileAsync(scene, eye)); R.setRenderTarget(prev); }   // the programs are made at the call; only the waiting is async
   return Promise.all(jobs).catch(() => {}); }
 async function startTour() { $('menu').classList.remove('open'); $('gear').classList.remove('on'); if (document.pointerLockElement) document.exitPointerLock();
-  setMode('walk'); document.body.classList.remove('toured'); document.body.classList.add('touring', 'tourSeen', 'black'); tour.start(); tour.hold(true);
+  setMode('walk'); back.reset(true); document.body.classList.remove('toured'); document.body.classList.add('touring', 'tourSeen', 'black'); tour.start(); tour.hold(true);
   warmed = warmed || Promise.race([warmUp(), new Promise(r => setTimeout(r, 6000))]);
   await Promise.all([warmed, new Promise(r => setTimeout(r, 900))]);
   if (!document.body.classList.contains('touring')) return;
@@ -224,7 +238,7 @@ function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now 
 requestAnimationFrame(loop);
 
 // for tools/shot.mjs: stand somewhere and say when the picture is ready
-window.Telleviko = { lamps: () => lamps.debug(), aerial: (px, py, pz, tx, tz) => { setMode('overview'); persp.position.set(px, py, pz); cP.target.set(tx, 0, tz); cP.update(); stage.invalidate(true); }, tapWhy: () => tapWalk.why, tapPath: () => tapWalk.path(), walkTo: (x, z) => { const t = performance.now(), ok = tapWalk.go(x, z); return [ok, tapWalk.why, Math.round(performance.now() - t) + 'ms']; }, goTo: (id, yaw) => { const v = typeof id === 'object' ? { id: 'here', pitch: 0, ...id } : VIEWS.find(v => v.id === id); goTo(yaw === undefined ? v : { ...v, yaw }); }, where: () => [+player.x.toFixed(2), +player.z.toFixed(2), (player.room || {}).id, +player.yaw.toFixed(2)], light: () => stage.debug(), look: pitch => { player.pitch = pitch; },
+window.Telleviko = { lamps: () => lamps.debug(), aerial: (px, py, pz, tx, tz) => { setMode('overview'); persp.position.set(px, py, pz); cP.target.set(tx, 0, tz); cP.update(); stage.invalidate(true); }, tapWhy: () => tapWalk.why, tapPath: () => tapWalk.path(), walkTo: (x, z) => { const t = performance.now(), ok = tapWalk.go(x, z); return [ok, tapWalk.why, Math.round(performance.now() - t) + 'ms']; }, goTo: (id, yaw) => { const v = typeof id === 'object' ? { id: 'here', pitch: 0, ...id } : VIEWS.find(v => v.id === id); goTo(yaw === undefined ? v : { ...v, yaw }); }, where: () => [+player.x.toFixed(2), +player.z.toFixed(2), (player.room || {}).id, +player.yaw.toFixed(2)], back: () => ({ z: +back.z.toFixed(2), off: [+back.offset.x.toFixed(2), +back.offset.z.toFixed(2)], limit: +back.limit.toFixed(2), fov: +eye.fov.toFixed(1), eye: eye.position.toArray().map(v => +v.toFixed(2)) }), light: () => stage.debug(), look: pitch => { player.pitch = pitch; },
   pick: (px, py) => { const rc = new THREE.Raycaster(), v = new THREE.Vector2(px / innerWidth * 2 - 1, -(py / innerHeight) * 2 + 1); rc.setFromCamera(v, cam);
     return rc.intersectObjects(scene.children, true).slice(0, 3).map(h => { let o = h.object, path = []; while (o) { path.push((o.name || o.type) + (o.isInstancedMesh ? '#' + h.instanceId : '')); o = o.parent; } return { d: +h.distance.toFixed(1), p: h.point.toArray().map(v => +v.toFixed(1)), path: path.slice(0, 4).join('<'), geo: h.object.geometry.type, mat: h.object.material?.type || (h.object.material?.[0]?.type) }; }); }, setMode, setTime: (m, h) => { $('month').value = m; $('hour').value = h; setTime(); }, ready: land.ready,
   overview: (x, y, z, tx = CEN.x, tz = CEN.z) => { setMode('overview'); persp.position.set(x, y, z); cP.target.set(tx, 0, tz); cP.update(); }, walls: full => (full ? $('wFull') : $('wCut')).click(),
