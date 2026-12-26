@@ -1,5 +1,5 @@
 // The kitchen the buyers ordered from HTH, after HTH's own two perspectives of it (August 2026):
-// taupe fronts with short steel edge handles, a pale worktop, and an island with a hob and its extractor.
+// taupe fronts with short steel edge handles, a pale marbled stone worktop, and an island with a hob and its extractor.
 // The two perspectives were solved against each other for the sizes: the island's top is 1.3 x 2.1 m.
 // Same rules as furniture.js: build(g, w, d, it) stands on y = 0, the front faces +z.
 import * as THREE from '../engine/three.js';
@@ -9,9 +9,9 @@ import { ctx } from './furniture.js';
 
 // heights they share: the plinth's top, the worktop's underside and top, the wall cabinets' underside, the top of every door
 const PL = .16, UN = .9, WT = .92, UP = 1.47, DT = 2.27;
-export const TAUPE = '#a49788', PALE = '#c9c7be', STONE = '#dcdad3';
+export const TAUPE = '#a49788', STONE = '#dcdad3', MARBLE = '#d8d2c7';
 const FT = .019, GAP = .004, JD = .003;   // a front's thickness, the joint between fronts and its depth: deeper, the lit edges showed as pale lines
-const front = c => mat(c, { roughness: .6, detail: 'none' }), stone = () => mat(STONE, { roughness: .38, detail: 'none' });
+const front = c => mat(c, { roughness: .6, detail: 'none' }), stone = () => mat(MARBLE, { roughness: .34, detail: 'stone' });
 const steel = () => mat('#dddcd8', { roughness: .4, metalness: .15 }), dark = () => mat('#453f39', { roughness: .8, detail: 'none' }), black = () => mat('#131415', { roughness: .22, detail: 'none' });
 const joint = c => mat(shade(c, -.45), { roughness: .9, detail: 'none' });
 const top = () => (ctx.H || 2.6) - .005;
@@ -69,7 +69,7 @@ export const HTH = {
   // two deep ones), door (a dishwasher's or cupboard's single front); an end panel to the floor on the left
   hthrun: { name: 'Kitchen base units', grp: 'Kitchen', w: 3.17, d: .61, h: .92, col: TAUPE, build(g, w, d, it) {
     const c = it.color, z = d / 2 - FT - .005, x0 = -w / 2, zj = z + FT - JD, dp = zj + d / 2, zc = (zj - d / 2) / 2;
-    box(g, .02, UN, d - .005, front(PALE), x0 + .01, 0, -.0025);
+    box(g, .02, UN, d - .005, front(c), x0 + .01, 0, -.0025);
     box(g, w - .02, PL, .02, dark(), .01, 0, z - .06); box(g, w - .02, UN - PL, dp, joint(c), .01, PL, zc);
     let x = x0 + .02; for (const [kind, wd] of it.units) { const x1 = x + wd;
       if (kind === 'door') { door(g, c, x, x1, PL, UN, z); lip(g, (x + x1) / 2, UN - .002, z + FT); } else drawers(g, c, x, x1, z);

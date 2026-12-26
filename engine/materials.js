@@ -23,7 +23,7 @@ export function mat(c, o = {}) {
 
 // Plain colours read as plastic. Wood gets a grain and fabric a weave and a soft sheen, drawn in the shader from the
 // object's own coordinates (metres), so no piece needs UVs. Which is which is guessed from colour and roughness;
-// a caller can say { detail: 'wood' | 'fabric' | 'leather' | 'none' }.
+// a caller can say { detail: 'wood' | 'fabric' | 'leather' | 'stone' | 'none' }.
 function guessDetail(c, o) {
   if (o.metalness > .2 || o.transparent || o.emissive) return 'none';
   const h = {}; lin(c).getHSL(h, THREE.SRGBColorSpace);
@@ -47,6 +47,14 @@ const DETAIL = {
     vec2 q = uv * 900.; float fade = clamp(1.6 - max(fwidth(q.x), fwidth(q.y)) * .7, 0., 1.);
     float weave = sin(q.x) * sin(q.y) * .5 + .5 * sin(q.x + 1.57 * step(0., sin(q.y * .5)));
     diffuseColor.rgb *= .97 + fade * .06 * weave + .1 * (dn(p * 18.) - .5) + .05 * (dn(p * 140.) - .5); }`,
+  // a honed marble-like stone: soft clouds, a few thin grey-brown veins wandering through them, fine grain close up
+  stone: `{ vec3 p = vOP + 3.7; float c1 = dn(p * 2.6), c2 = dn(p * 7.3 + 5.), c3 = dn(p * 19.);
+    vec3 q = p + .22 * vec3(c2 - .5, c3 - .5, c1 - .5);
+    float n1 = dn(q * vec3(2.1, 2.1, 3.4) + 11.) + .18 * (c3 - .5), n2 = dn(q * vec3(5.2, 5.2, 3.6) + 29.) + .15 * (c2 - .5);
+    float v1 = pow(clamp(1. - abs(n1 - .5) * 9., 0., 1.), 2.) * smoothstep(.3, .7, c2), v2 = pow(clamp(1. - abs(n2 - .5) * 14., 0., 1.), 2.) * smoothstep(.4, .75, c1);
+    float grain = (dn(p * 420.) - .5) * clamp(1.5 - max(fwidth(p.x), fwidth(p.z)) * 420., 0., 1.);
+    diffuseColor.rgb *= 1. + .16 * (c1 - .5) + .1 * (c2 - .5) + .05 * (c3 - .5) + .1 * grain;
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.56, .52, .47), clamp(.6 * v1 + .4 * v2, 0., 1.)); }`,
   leather: `{ vec3 p = vOP; float n = dn(p * 60.) * .6 + dn(p * 160.) * .4; diffuseColor.rgb *= .93 + .12 * n + .08 * (dn(p * 4.) - .5); }`,
 };
 function addDetail(m, kind) {
